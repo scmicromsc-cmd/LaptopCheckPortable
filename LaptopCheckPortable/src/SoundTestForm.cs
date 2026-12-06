@@ -1,5 +1,6 @@
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
+using System.Threading;
 using NAudio.Wave.SampleProviders;
 
 namespace LaptopCheck;
