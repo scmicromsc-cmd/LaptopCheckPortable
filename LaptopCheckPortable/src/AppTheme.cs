@@ -146,7 +146,7 @@ internal static class AppTheme
             }
 
             Size textSize = TextRenderer.MeasureText(
-                g, title, button.Font, new Size(int.MaxValue, int.MaxValue),
+                title, button.Font, Size.Empty,
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
             const int iconSize = 18;
             const int spacing = 7;
