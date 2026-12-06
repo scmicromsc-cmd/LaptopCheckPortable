@@ -19,6 +19,15 @@ public sealed class SoundTestForm : Form
     private readonly Label _details = new();
     private readonly System.Windows.Forms.Timer _stopTimer = new() { Interval = 1600 };
     private readonly List<MMDevice> _endpoints = new();
+    private readonly MMDeviceEnumerator _captureEnumerator = new();
+    private readonly ComboBox _captureDevices = new();
+    private readonly List<MMDevice> _captureEndpoints = new();
+    private readonly Label _micStatus = new();
+    private readonly Label _micLevelText = new();
+    private readonly ProgressBar _micLevel = new() { Minimum = 0, Maximum = 100 };
+    private Button? _micStart;
+    private Button? _micStop;
+    private WasapiCapture? _capture;
     private WasapiOut? _output;
     private int _channelCount;
     private int _sampleRate = 48000;
@@ -35,6 +44,7 @@ public sealed class SoundTestForm : Form
 
         BuildLayout();
         LoadDevices();
+        LoadCaptureDevices();
         _stopTimer.Tick += (_, _) => StopPlayback();
         FormClosed += (_, _) => Cleanup();
     }
@@ -54,7 +64,28 @@ public sealed class SoundTestForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
-        Controls.Add(root);
+        var tabs = new TabControl
+        {
+            Dock = DockStyle.Fill,
+            DrawMode = TabDrawMode.OwnerDrawFixed,
+            ItemSize = new Size(110, 34),
+            SizeMode = TabSizeMode.Fixed
+        };
+        tabs.DrawItem += (_, e) =>
+        {
+            var page = tabs.TabPages[e.Index];
+            using var brush = new SolidBrush(e.Index == tabs.SelectedIndex ? Panel : Back);
+            e.Graphics.FillRectangle(brush, e.Bounds);
+            TextRenderer.DrawText(e.Graphics, page.Text, Font, e.Bounds, TextColor,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        };
+        var speakersPage = new TabPage("Динамики") { BackColor = Back };
+        var microphonePage = new TabPage("Микрофон") { BackColor = Back };
+        speakersPage.Controls.Add(root);
+        tabs.TabPages.Add(speakersPage);
+        tabs.TabPages.Add(microphonePage);
+        Controls.Add(tabs);
+        BuildMicrophoneTab(microphonePage);
 
         root.Controls.Add(new Label
         {
@@ -284,6 +315,282 @@ public sealed class SoundTestForm : Form
         _output = null;
     }
 
+    private void BuildMicrophoneTab(TabPage page)
+    {
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            Padding = new Padding(22),
+            ColumnCount = 1,
+            RowCount = 6,
+            BackColor = Back
+        };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        page.Controls.Add(layout);
+
+        layout.Controls.Add(new Label
+        {
+            Text = "Проверка входящего звука",
+            Dock = DockStyle.Fill,
+            Font = new Font("Segoe UI Semibold", 17),
+            ForeColor = TextColor,
+            TextAlign = ContentAlignment.MiddleLeft
+        }, 0, 0);
+
+        var deviceRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            BackColor = Back
+        };
+        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        deviceRow.Controls.Add(MakeLabel("Устройство ввода"), 0, 0);
+        _captureDevices.Dock = DockStyle.Fill;
+        _captureDevices.DropDownStyle = ComboBoxStyle.DropDownList;
+        _captureDevices.BackColor = Panel;
+        _captureDevices.ForeColor = TextColor;
+        deviceRow.Controls.Add(_captureDevices, 1, 0);
+        layout.Controls.Add(deviceRow, 0, 1);
+
+        _micStatus.Dock = DockStyle.Fill;
+        _micStatus.ForeColor = Muted;
+        _micStatus.TextAlign = ContentAlignment.MiddleLeft;
+        _micStatus.Text = "Готово к проверке. Выберите микрофон и нажмите «Начать».";
+        layout.Controls.Add(_micStatus, 0, 2);
+
+        _micLevelText.Dock = DockStyle.Fill;
+        _micLevelText.ForeColor = TextColor;
+        _micLevelText.Text = "Уровень сигнала: 0%";
+        _micLevelText.TextAlign = ContentAlignment.MiddleLeft;
+        layout.Controls.Add(_micLevelText, 0, 3);
+
+        _micLevel.Dock = DockStyle.Fill;
+        _micLevel.Style = ProgressBarStyle.Continuous;
+        layout.Controls.Add(_micLevel, 0, 4);
+
+        var buttons = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = Back,
+            Padding = new Padding(0, 8, 0, 0)
+        };
+        _micStart = MakeAudioButton("Начать проверку");
+        _micStop = MakeAudioButton("Остановить");
+        _micStart.Click += (_, _) => StartMicrophoneCapture();
+        _micStop.Click += (_, _) => StopMicrophoneCapture();
+        _micStop.Enabled = false;
+        buttons.Controls.Add(_micStart);
+        buttons.Controls.Add(_micStop);
+        layout.Controls.Add(buttons, 0, 5);
+
+        var note = new Label
+        {
+            Text = "Звук анализируется в реальном времени. Файл не сохраняется.",
+            Dock = DockStyle.Bottom,
+            Height = 28,
+            ForeColor = Muted,
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+        layout.Controls.Add(note, 0, 5);
+        note.BringToFront();
+    }
+
+    private static Button MakeAudioButton(string caption)
+    {
+        var button = new Button
+        {
+            Text = caption,
+            Size = new Size(150, 40),
+            Margin = new Padding(0, 4, 10, 0),
+            TabStop = false
+        };
+        AppTheme.StyleButton(button);
+        return button;
+    }
+
+    private void LoadCaptureDevices()
+    {
+        try
+        {
+            foreach (var device in _captureEnumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+            {
+                _captureEndpoints.Add(device);
+                _captureDevices.Items.Add(device.FriendlyName);
+            }
+
+            if (_captureDevices.Items.Count > 0)
+            {
+                var defaultDevice = _captureEnumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Multimedia);
+                int defaultIndex = _captureEndpoints.FindIndex(x => x.ID == defaultDevice.ID);
+                _captureDevices.SelectedIndex = defaultIndex >= 0 ? defaultIndex : 0;
+                defaultDevice.Dispose();
+            }
+            else
+            {
+                _micStatus.Text = "Активные устройства ввода не обнаружены.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _micStatus.Text = "Не удалось получить список микрофонов: " + ex.Message;
+        }
+    }
+
+    private void StartMicrophoneCapture()
+    {
+        if (_capture != null) return;
+        if (_captureDevices.SelectedIndex < 0 || _captureDevices.SelectedIndex >= _captureEndpoints.Count)
+        {
+            _micStatus.Text = "Выберите доступный микрофон.";
+            return;
+        }
+
+        try
+        {
+            var device = _captureEndpoints[_captureDevices.SelectedIndex];
+            var capture = new WasapiCapture(device);
+            _capture = capture;
+            capture.DataAvailable += CaptureOnDataAvailable;
+            capture.RecordingStopped += (_, e) =>
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                try
+                {
+                    BeginInvoke(() =>
+                    {
+                        if (IsDisposed) return;
+                        if (ReferenceEquals(_capture, capture))
+                        {
+                            _capture = null;
+                            capture.Dispose();
+                            _micStart!.Enabled = true;
+                            _micStop!.Enabled = false;
+                            _micStatus.Text = e.Exception == null
+                                ? "Захват остановлен."
+                                : "Ошибка микрофона: " + e.Exception.Message;
+                        }
+                    });
+                }
+                catch { }
+            };
+
+            capture.StartRecording();
+            _micStart!.Enabled = false;
+            _micStop!.Enabled = true;
+            _micStatus.Text = "Захват идёт. Говорите в микрофон — индикатор должен реагировать.";
+        }
+        catch (Exception ex)
+        {
+            StopMicrophoneCapture();
+            _micStatus.Text = "Не удалось запустить микрофон: " + ex.Message;
+        }
+    }
+
+    private void CaptureOnDataAvailable(object? sender, WaveInEventArgs e)
+    {
+        var capture = _capture;
+        if (capture == null || IsDisposed || !IsHandleCreated) return;
+
+        var format = capture.WaveFormat;
+        int bytesPerSample = Math.Max(1, format.BitsPerSample / 8);
+        double sum = 0;
+        long count = 0;
+        bool isFloat = format.Encoding == WaveFormatEncoding.IeeeFloat;
+        if (format.Encoding == WaveFormatEncoding.Extensible &&
+            format is WaveFormatExtensible extensible)
+        {
+            isFloat = extensible.SubFormat == new Guid("00000003-0000-0010-8000-00aa00389b71");
+        }
+
+        for (int offset = 0; offset + bytesPerSample <= e.BytesRecorded; offset += bytesPerSample)
+        {
+            double sample;
+            if (isFloat && format.BitsPerSample == 32)
+            {
+                sample = BitConverter.ToSingle(e.Buffer, offset);
+            }
+            else if (isFloat && format.BitsPerSample == 64)
+            {
+                sample = BitConverter.ToDouble(e.Buffer, offset);
+            }
+            else if (format.Encoding == WaveFormatEncoding.Pcm ||
+                     format.Encoding == WaveFormatEncoding.Extensible)
+            {
+                sample = format.BitsPerSample switch
+                {
+                    8 => (e.Buffer[offset] - 128) / 128d,
+                    16 => BitConverter.ToInt16(e.Buffer, offset) / 32768d,
+                    24 => ReadPcm24(e.Buffer, offset) / 8388608d,
+                    32 => BitConverter.ToInt32(e.Buffer, offset) / 2147483648d,
+                    _ => 0d
+                };
+                if (format.BitsPerSample is not (8 or 16 or 24 or 32)) continue;
+            }
+            else
+            {
+                continue;
+            }
+
+            if (!double.IsFinite(sample)) continue;
+            sample = Math.Clamp(sample, -1d, 1d);
+            sum += sample * sample;
+            count++;
+        }
+
+        int percent = count > 0
+            ? Math.Clamp((int)(Math.Sqrt(sum / count) * 500d), 0, 100)
+            : 0;
+
+        try
+        {
+            BeginInvoke(() =>
+            {
+                if (!IsDisposed && ReferenceEquals(_capture, capture))
+                {
+                    _micLevel.Value = percent;
+                    _micLevelText.Text = $"Уровень сигнала: {percent}%";
+                }
+            });
+        }
+        catch { }
+    }
+
+    private static int ReadPcm24(byte[] buffer, int offset)
+    {
+        int value = buffer[offset] | (buffer[offset + 1] << 8) | (buffer[offset + 2] << 16);
+        if ((value & 0x00800000) != 0) value |= unchecked((int)0xFF000000);
+        return value;
+    }
+
+    private void StopMicrophoneCapture()
+    {
+        var capture = _capture;
+        if (capture != null)
+        {
+            _capture = null;
+            try { capture.StopRecording(); } catch { }
+            capture.Dispose();
+        }
+
+        if (!IsDisposed)
+        {
+            _micLevel.Value = 0;
+            _micLevelText.Text = "Уровень сигнала: 0%";
+            _micStart?.Enabled = true;
+            _micStop?.Enabled = false;
+            if (_micStatus != null) _micStatus.Text = "Остановлено.";
+        }
+    }
+
     private static Label MakeLabel(string text) => new()
     {
         Text = text,
@@ -295,8 +602,12 @@ public sealed class SoundTestForm : Form
     private void Cleanup()
     {
         StopPlayback();
+        StopMicrophoneCapture();
         foreach (var endpoint in _endpoints) endpoint.Dispose();
         _endpoints.Clear();
+        foreach (var endpoint in _captureEndpoints) endpoint.Dispose();
+        _captureEndpoints.Clear();
+        _captureEnumerator.Dispose();
         _enumerator.Dispose();
         _stopTimer.Dispose();
     }
