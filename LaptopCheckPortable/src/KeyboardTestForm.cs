@@ -174,7 +174,7 @@ public sealed class KeyboardTestForm : Form
         AddKeyRow(function, new (string, Keys, int)[]
         {
             ("Esc", Keys.Escape, 48), ("F1", Keys.F1, 43), ("F2", Keys.F2, 43),
-            ("F3", Keys.F3, 43), ("F4", Keys.F4, 43), ("F5", Keys.F5, 43),
+            ("F3", Keys.F3, 43), ("F4", Keys.F4, 43), ("", Keys.None, 15), ("F5", Keys.F5, 43),
             ("F6", Keys.F6, 43), ("F7", Keys.F7, 43), ("F8", Keys.F8, 43),
             ("F9", Keys.F9, 43), ("F10", Keys.F10, 43), ("F11", Keys.F11, 43),
             ("F12", Keys.F12, 43), ("PrtSc", Keys.PrintScreen, 54),
@@ -261,7 +261,7 @@ public sealed class KeyboardTestForm : Form
         });
         AddKeyRow(num, new (string, Keys, int)[]
         {
-            ("4", Keys.NumPad4, 43), ("5", Keys.NumPad5, 43), ("6", Keys.NumPad6, 43), ("", Keys.None, 43)
+            ("4", Keys.NumPad4, 43), ("5", Keys.NumPad5, 43), ("6", Keys.NumPad6, 43), ("+", Keys.Add, 43)
         });
         AddKeyRow(num, new (string, Keys, int)[]
         {
@@ -269,7 +269,7 @@ public sealed class KeyboardTestForm : Form
         });
         AddKeyRow(num, new (string, Keys, int)[]
         {
-            ("0", Keys.NumPad0, 89), (".", Keys.Decimal, 43), ("", Keys.None, 43)
+            ("0", Keys.NumPad0, 89), (".", Keys.Decimal, 43), ("Ent", Keys.Enter, 43)
         });
 
         body.Controls.Add(main, 0, 0);
