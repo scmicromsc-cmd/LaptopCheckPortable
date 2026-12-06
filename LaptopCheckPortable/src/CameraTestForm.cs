@@ -13,7 +13,7 @@ public sealed class CameraTestForm : Form
 
     public CameraTestForm()
     {
-        Text = "LaptopCheck — проверка камеры";
+        Text = "сц micro — проверка камеры";
         Size = new Size(640, 430);
         MinimumSize = new Size(540, 340);
         StartPosition = FormStartPosition.CenterParent;
