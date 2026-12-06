@@ -88,6 +88,7 @@ public sealed class KeyboardTestForm : Form
             Padding = new Padding(12),
             AutoScroll = true
         };
+        AppTheme.ApplyDarkScrollBars(keyboardHost);
         BuildKeyboard(keyboardHost);
         root.Controls.Add(keyboardHost, 0, 1);
 
