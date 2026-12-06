@@ -21,6 +21,7 @@ public sealed class CameraTestForm : Form
         ForeColor = TextColor;
         Font = new Font("Segoe UI", 9.5f);
         AppTheme.ApplyWindowChrome(this);
+        AppTheme.ApplyDarkScrollBars(_cameras);
         BuildLayout();
         DetectCameras();
     }
@@ -30,7 +31,7 @@ public sealed class CameraTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(22),
+            Padding = new Padding(18),
             ColumnCount = 1,
             RowCount = 4,
             BackColor = Back
@@ -45,7 +46,7 @@ public sealed class CameraTestForm : Form
         {
             Text = "Обнаружение камер",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI Semibold", 17),
+            Font = new Font("Segoe UI Semibold", 16),
             ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
