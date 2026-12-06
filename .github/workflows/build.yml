@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - main
+      - feature/diagnostics-audio-suite
     paths:
       - 'LaptopCheckPortable/src/**'
       - '.github/workflows/build.yml'
