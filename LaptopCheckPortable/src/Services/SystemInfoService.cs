@@ -194,7 +194,8 @@ public sealed class SystemInfoService
     {
         try
         {
-            using var scope = new ManagementScope(@"\\.\root\wmi");
+            // ManagementScope не реализует IDisposable.
+            var scope = new ManagementScope(@"\\.\root\wmi");
             scope.Connect();
 
             using var searcher = new ManagementObjectSearcher(
@@ -209,13 +210,19 @@ public sealed class SystemInfoService
                     var charging = ReadBool(item["Charging"]);
                     var discharging = ReadBool(item["Discharging"]);
 
-                    if (charging && TryReadNumber(item["ChargeRate"], out var chargeRate)
-                        && chargeRate > 0)
+                    if (charging &&
+                        TryReadNumber(item["ChargeRate"], out var chargeRate) &&
+                        chargeRate > 0)
+                    {
                         return $"Скорость зарядки: {chargeRate / 1000d:0.0} Вт";
+                    }
 
-                    if (discharging && TryReadNumber(item["DischargeRate"], out var dischargeRate)
-                        && dischargeRate > 0)
+                    if (discharging &&
+                        TryReadNumber(item["DischargeRate"], out var dischargeRate) &&
+                        dischargeRate > 0)
+                    {
                         return $"Потребление батареи: {dischargeRate / 1000d:0.0} Вт";
+                    }
                 }
             }
         }
@@ -230,7 +237,8 @@ public sealed class SystemInfoService
     {
         try
         {
-            using var scope = new ManagementScope(@"\\.\root\wmi");
+            // ManagementScope не реализует IDisposable.
+            var scope = new ManagementScope(@"\\.\root\wmi");
             scope.Connect();
 
             ulong designCapacity = 0;
