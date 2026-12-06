@@ -7,11 +7,11 @@ namespace LaptopCheck;
 
 public sealed class MainForm : Form
 {
-    private static readonly Color BackgroundColor = Color.FromArgb(17, 24, 39);
-    private static readonly Color PanelColor = Color.FromArgb(27, 36, 51);
-    private static readonly Color PanelBorder = Color.FromArgb(48, 62, 82);
-    private static readonly Color MainText = Color.FromArgb(235, 241, 249);
-    private static readonly Color SecondaryText = Color.FromArgb(153, 167, 187);
+    private static readonly Color BackgroundColor = AppTheme.WindowBackground;
+    private static readonly Color PanelColor = AppTheme.Surface;
+    private static readonly Color PanelBorder = AppTheme.ButtonBorder;
+    private static readonly Color MainText = AppTheme.PrimaryText;
+    private static readonly Color SecondaryText = AppTheme.SecondaryText;
 
     private readonly SystemInfoService _system = new();
     private readonly TemperatureService _temperatures = new();
