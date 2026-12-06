@@ -322,7 +322,7 @@ public sealed class SoundTestForm : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(22),
             ColumnCount = 1,
-            RowCount = 6,
+            RowCount = 7,
             BackColor = Back
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
@@ -330,6 +330,7 @@ public sealed class SoundTestForm : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         page.Controls.Add(layout);
 
@@ -395,13 +396,11 @@ public sealed class SoundTestForm : Form
         var note = new Label
         {
             Text = "Звук анализируется в реальном времени. Файл не сохраняется.",
-            Dock = DockStyle.Bottom,
-            Height = 28,
+            Dock = DockStyle.Fill,
             ForeColor = Muted,
             TextAlign = ContentAlignment.MiddleLeft
         };
-        layout.Controls.Add(note, 0, 5);
-        note.BringToFront();
+        layout.Controls.Add(note, 0, 6);
     }
 
     private static Button MakeAudioButton(string caption)
@@ -468,10 +467,10 @@ public sealed class SoundTestForm : Form
                     BeginInvoke(() =>
                     {
                         if (IsDisposed) return;
+                        capture.Dispose();
                         if (ReferenceEquals(_capture, capture))
                         {
                             _capture = null;
-                            capture.Dispose();
                             _micStart!.Enabled = true;
                             _micStop!.Enabled = false;
                             _micStatus.Text = e.Exception == null
@@ -577,8 +576,8 @@ public sealed class SoundTestForm : Form
         if (capture != null)
         {
             _capture = null;
-            try { capture.StopRecording(); } catch { }
-            capture.Dispose();
+            try { capture.StopRecording(); }
+            catch { capture.Dispose(); }
         }
 
         if (!IsDisposed)
