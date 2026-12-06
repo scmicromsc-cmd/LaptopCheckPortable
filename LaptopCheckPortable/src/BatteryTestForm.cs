@@ -87,7 +87,7 @@ public sealed class BatteryTestForm : Form
     {
         var b = new Button
         {
-            TextColor = caption,
+            Text = caption,
             Size = new Size(150, 36),
             FlatStyle = FlatStyle.Flat,
             BackColor = Panel,
