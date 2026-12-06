@@ -20,6 +20,7 @@ public sealed class CameraTestForm : Form
         BackColor = Back;
         ForeColor = TextColor;
         Font = new Font("Segoe UI", 9.5f);
+        AppTheme.ApplyWindowChrome(this);
         BuildLayout();
         DetectCameras();
     }
