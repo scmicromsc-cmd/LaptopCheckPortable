@@ -31,7 +31,7 @@ internal static class AppTheme
     {
         if (button.Width < 4 || button.Height < 4) return;
 
-        const int radius = 10;
+        const int radius = 12;
         int diameter = radius * 2;
         using var path = new System.Drawing.Drawing2D.GraphicsPath();
         path.AddArc(0, 0, diameter, diameter, 180, 90);
