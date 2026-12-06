@@ -129,9 +129,8 @@ public sealed class MainForm : Form
             TabStop = false
         };
 
-        refresh.FlatAppearance.BorderColor = PanelBorder;
-        refresh.FlatAppearance.MouseOverBackColor =
-            Color.FromArgb(39, 54, 72);
+        AppTheme.StyleButton(refresh);
+        refresh.Font = new Font("Segoe UI Semibold", 9);
 
         refresh.Click += (_, _) => RefreshAll();
 
@@ -451,30 +450,34 @@ public sealed class MainForm : Form
             UseVisualStyleBackColor = false
         };
 
-        button.FlatAppearance.BorderColor = PanelBorder;
-        button.FlatAppearance.MouseOverBackColor = Color.FromArgb(44, 61, 82);
+        AppTheme.StyleButton(button);
+        button.FlatAppearance.BorderColor = Color.FromArgb(91, 112, 139);
+        button.FlatAppearance.MouseDownBackColor = Color.FromArgb(37, 99, 235);
 
         button.Paint += (_, e) =>
         {
             var bounds = button.ClientRectangle;
-            var iconFont = new Font("Segoe MDL2 Assets", 23, FontStyle.Regular, GraphicsUnit.Point);
-            var titleFont = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
-            using (iconFont)
-            using (titleFont)
-            using (var format = new StringFormat
+            using var iconFont = new Font("Segoe MDL2 Assets", 19, FontStyle.Regular, GraphicsUnit.Point);
+            using var titleFont = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
+            using var format = new StringFormat
             {
-                Alignment = StringAlignment.Center,
+                Alignment = StringAlignment.Near,
                 LineAlignment = StringAlignment.Center
-            })
-            {
-                var iconRect = new RectangleF(0, Math.Max(5, bounds.Height / 2f - 29), bounds.Width, 31);
-                var titleRect = new RectangleF(4, bounds.Height / 2f + 4, bounds.Width - 8, 23);
-                e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-                using var iconBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
-                using var titleBrush = new SolidBrush(MainText);
-                e.Graphics.DrawString(glyph, iconFont, iconBrush, iconRect, format);
-                e.Graphics.DrawString(title, titleFont, titleBrush, titleRect, format);
-            }
+            };
+            var titleSize = e.Graphics.MeasureString(title, titleFont);
+            const float iconWidth = 20f;
+            const float spacing = 9f;
+            var totalWidth = iconWidth + spacing + titleSize.Width;
+            var startX = Math.Max(8f, (bounds.Width - totalWidth) / 2f);
+            var centerY = bounds.Height / 2f;
+            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            using var iconBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
+            using var titleBrush = new SolidBrush(MainText);
+            e.Graphics.DrawString(glyph, iconFont, iconBrush,
+                new RectangleF(startX, centerY - 12f, iconWidth, 24f), format);
+            e.Graphics.DrawString(title, titleFont, titleBrush,
+                new RectangleF(startX + iconWidth + spacing, centerY - titleSize.Height / 2f,
+                    Math.Max(20f, titleSize.Width + 4f), titleSize.Height + 2f), format);
         };
 
         button.Click += (_, _) => action();
