@@ -126,7 +126,7 @@ public sealed class SoundTestForm : Form
             ForeColor = TextColor,
             Cursor = Cursors.Hand
         };
-        stop.FlatAppearance.BorderColor = Color.FromArgb(48, 62, 82);
+        AppTheme.StyleButton(stop);
         stop.Click += (_, _) => StopPlayback();
         footer.Controls.Add(_status);
         footer.Controls.Add(stop);
@@ -185,8 +185,7 @@ public sealed class SoundTestForm : Form
                     Font = new Font("Segoe UI Semibold", 9),
                     Cursor = Cursors.Hand
                 };
-                button.FlatAppearance.BorderColor = Color.FromArgb(48, 62, 82);
-                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(44, 61, 82);
+                AppTheme.StyleButton(button);
                 button.Click += (_, _) => PlayChannel(channel, names[channel]);
                 _channels.Controls.Add(button);
             }
