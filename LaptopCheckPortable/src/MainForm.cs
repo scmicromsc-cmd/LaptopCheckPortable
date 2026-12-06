@@ -93,12 +93,71 @@ public sealed class MainForm : Form
 
     private static Panel InfoCard(string title, params (string Name, Label Value)[] rows)
     {
-        var p = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(0, 0, 10, 0), Padding = new Padding(14) };
-        var flow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = rows.Length + 1 };
-        flow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140)); flow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        flow.Controls.Add(new Label { Text = title, Font = new Font("Segoe UI Semibold", 11), ForeColor = Color.FromArgb(31, 41, 55), Dock = DockStyle.Fill }, 0, 0); flow.SetColumnSpan(flow.GetControlFromPosition(0, 0)!, 2);
-        for (int i = 0; i < rows.Length; i++) { flow.Controls.Add(new Label { Text = rows[i].Name, ForeColor = Color.FromArgb(107, 114, 128), Dock = DockStyle.Fill, AutoEllipsis = true }, 0, i + 1); rows[i].Value.Dock = DockStyle.Fill; rows[i].Value.AutoEllipsis = true; rows[i].Value.Font = new Font("Segoe UI", 9); flow.Controls.Add(rows[i].Value, 1, i + 1); }
-        p.Controls.Add(flow); return p;
+        var panel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.White,
+            Margin = new Padding(0, 0, 10, 0),
+            Padding = new Padding(14),
+            AutoScroll = true
+        };
+
+        var table = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = rows.Length + 1,
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
+            BackColor = Color.White,
+            Margin = Padding.Empty
+        };
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 138));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        table.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+
+        var heading = new Label
+        {
+            Text = title,
+            Font = new Font("Segoe UI Semibold", 11),
+            ForeColor = Color.FromArgb(31, 41, 55),
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoSize = false
+        };
+        table.Controls.Add(heading, 0, 0);
+        table.SetColumnSpan(heading, 2);
+
+        for (int i = 0; i < rows.Length; i++)
+        {
+            table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            var name = new Label
+            {
+                Text = rows[i].Name,
+                ForeColor = Color.FromArgb(107, 114, 128),
+                AutoSize = true,
+                MaximumSize = new Size(132, 0),
+                Margin = new Padding(0, 4, 8, 7),
+                TextAlign = ContentAlignment.TopLeft
+            };
+
+            var value = rows[i].Value;
+            value.Dock = DockStyle.None;
+            value.AutoSize = true;
+            value.AutoEllipsis = false;
+            value.MaximumSize = new Size(520, 0);
+            value.Font = new Font("Segoe UI", 9);
+            value.Margin = new Padding(0, 4, 0, 7);
+            value.TextAlign = ContentAlignment.TopLeft;
+
+            table.Controls.Add(name, 0, i + 1);
+            table.Controls.Add(value, 1, i + 1);
+        }
+
+        panel.Controls.Add(table);
+        return panel;
     }
 
     private static Label SectionTitle(string text) => new() { Text = text, Font = new Font("Segoe UI Semibold", 12), ForeColor = Color.FromArgb(31, 41, 55), AutoSize = true, Margin = new Padding(0, 0, 0, 8) };
