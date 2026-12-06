@@ -1,3 +1,4 @@
+
 namespace LaptopCheck;
 
 public sealed class KeyboardTestForm : Form
@@ -194,8 +195,8 @@ public sealed class KeyboardTestForm : Form
             {
                 var button = new Button
                 {
-                    Text = spec.Text,
-                    Width = spec.Width,
+                    Text = spec.Item1,
+                    Width = spec.Item3,
                     Height = 43,
                     Margin = new Padding(2),
                     FlatStyle = FlatStyle.Flat,
@@ -208,8 +209,8 @@ public sealed class KeyboardTestForm : Form
                 button.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
                 line.Controls.Add(button);
 
-                if (!_keyButtons.TryGetValue(spec.Key, out var list))
-                    _keyButtons[spec.Key] = list = new List<Button>();
+                if (!_keyButtons.TryGetValue(spec.Item2, out var list))
+                    _keyButtons[spec.Item2] = list = new List<Button>();
                 list.Add(button);
             }
 
