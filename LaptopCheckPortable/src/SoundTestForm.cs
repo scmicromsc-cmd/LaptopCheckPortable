@@ -461,22 +461,19 @@ public sealed class SoundTestForm : Form
             capture.DataAvailable += CaptureOnDataAvailable;
             capture.RecordingStopped += (_, e) =>
             {
+                capture.Dispose();
                 if (IsDisposed || !IsHandleCreated) return;
                 try
                 {
                     BeginInvoke(() =>
                     {
-                        if (IsDisposed) return;
-                        capture.Dispose();
-                        if (ReferenceEquals(_capture, capture))
-                        {
-                            _capture = null;
-                            _micStart!.Enabled = true;
-                            _micStop!.Enabled = false;
-                            _micStatus.Text = e.Exception == null
-                                ? "Захват остановлен."
-                                : "Ошибка микрофона: " + e.Exception.Message;
-                        }
+                        if (IsDisposed || !ReferenceEquals(_capture, capture)) return;
+                        _capture = null;
+                        _micStart!.Enabled = true;
+                        _micStop!.Enabled = false;
+                        _micStatus.Text = e.Exception == null
+                            ? "Захват остановлен."
+                            : "Ошибка микрофона: " + e.Exception.Message;
                     });
                 }
                 catch { }
