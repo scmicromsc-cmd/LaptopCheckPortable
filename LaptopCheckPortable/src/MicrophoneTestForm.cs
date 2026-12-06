@@ -6,7 +6,6 @@ namespace LaptopCheck;
 public sealed class MicrophoneTestForm : Form
 {
     private static readonly Color Back = AppTheme.WindowBackground;
-    private static readonly Color Panel = AppTheme.Surface;
     private static readonly Color TextColor = AppTheme.PrimaryText;
     private static readonly Color Muted = AppTheme.SecondaryText;
     private readonly Label _status = new();
