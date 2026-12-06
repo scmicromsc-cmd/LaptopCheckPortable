@@ -8,7 +8,7 @@ public sealed class SoundTestForm : Form
 {
     private static readonly Color Back = Color.FromArgb(17, 24, 39);
     private static readonly Color Panel = Color.FromArgb(27, 36, 51);
-    private static readonly Color UiText = Color.FromArgb(235, 241, 249);
+    private static readonly Color TextColor = Color.FromArgb(235, 241, 249);
     private static readonly Color Muted = Color.FromArgb(153, 167, 187);
     private static readonly Color Green = Color.FromArgb(34, 197, 94);
 
@@ -25,12 +25,12 @@ public sealed class SoundTestForm : Form
 
     public SoundTestForm()
     {
-        UiText = "LaptopCheck — проверка динамиков";
+        Text = "LaptopCheck — проверка динамиков";
         Size = new Size(760, 560);
         MinimumSize = new Size(620, 440);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
-        ForeColor = UiText;
+        ForeColor = TextColor;
         Font = new Font("Segoe UI", 9.5f);
 
         BuildLayout();
@@ -58,10 +58,10 @@ public sealed class SoundTestForm : Form
 
         root.Controls.Add(new Label
         {
-            UiText = "Проверка подключённых динамиков",
+            Text = "Проверка подключённых динамиков",
             Dock = DockStyle.Fill,
             Font = new Font("Segoe UI Semibold", 17),
-            ForeColor = UiText,
+            ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
 
@@ -77,7 +77,7 @@ public sealed class SoundTestForm : Form
         _devices.Dock = DockStyle.Fill;
         _devices.DropDownStyle = ComboBoxStyle.DropDownList;
         _devices.BackColor = Panel;
-        _devices.ForeColor = UiText;
+        _devices.ForeColor = TextColor;
         _devices.SelectedIndexChanged += (_, _) => BuildChannelButtons();
         deviceRow.Controls.Add(_devices, 1, 0);
         root.Controls.Add(deviceRow, 0, 1);
@@ -96,10 +96,10 @@ public sealed class SoundTestForm : Form
         };
         var channelTitle = new Label
         {
-            UiText = "Нажмите на канал, чтобы проверить соответствующий динамик",
+            Text = "Нажмите на канал, чтобы проверить соответствующий динамик",
             Dock = DockStyle.Top,
             Height = 34,
-            ForeColor = UiText,
+            ForeColor = TextColor,
             Font = new Font("Segoe UI Semibold", 10)
         };
         _channels.Dock = DockStyle.Top;
@@ -118,12 +118,12 @@ public sealed class SoundTestForm : Form
         _status.TextAlign = ContentAlignment.MiddleLeft;
         var stop = new Button
         {
-            UiText = "Остановить звук",
+            Text = "Остановить звук",
             Dock = DockStyle.Right,
             Width = 150,
             FlatStyle = FlatStyle.Flat,
             BackColor = Panel,
-            ForeColor = UiText,
+            ForeColor = TextColor,
             Cursor = Cursors.Hand
         };
         stop.FlatAppearance.BorderColor = Color.FromArgb(48, 62, 82);
@@ -147,11 +147,11 @@ public sealed class SoundTestForm : Form
             if (_devices.Items.Count > 0)
                 _devices.SelectedIndex = 0;
             else
-                _status.UiText = "Активные устройства вывода не обнаружены.";
+                _status.Text = "Активные устройства вывода не обнаружены.";
         }
         catch (Exception ex)
         {
-            _status.UiText = "Не удалось получить список аудиоустройств: " + ex.Message;
+            _status.Text = "Не удалось получить список аудиоустройств: " + ex.Message;
         }
     }
 
@@ -168,7 +168,7 @@ public sealed class SoundTestForm : Form
             var format = _endpoints[_devices.SelectedIndex].AudioClient.MixFormat;
             _channelCount = Math.Max(1, format.Channels);
             _sampleRate = format.SampleRate > 0 ? format.SampleRate : 48000;
-            _details.UiText = $"Каналов, предоставленных Windows: {_channelCount} · Частота микширования: {_sampleRate} Гц";
+            _details.Text = $"Каналов, предоставленных Windows: {_channelCount} · Частота микширования: {_sampleRate} Гц";
 
             var names = GetChannelNames(_channelCount);
             for (int i = 0; i < _channelCount; i++)
@@ -176,12 +176,12 @@ public sealed class SoundTestForm : Form
                 int channel = i;
                 var button = new Button
                 {
-                    UiText = names[i] + Environment.NewLine + "Проверить",
+                    TextColor = names[i] + Environment.NewLine + "Проверить",
                     Size = new Size(158, 76),
                     Margin = new Padding(6),
                     FlatStyle = FlatStyle.Flat,
                     BackColor = Color.FromArgb(35, 47, 65),
-                    ForeColor = UiText,
+                    ForeColor = TextColor,
                     Font = new Font("Segoe UI Semibold", 9),
                     Cursor = Cursors.Hand
                 };
@@ -191,12 +191,12 @@ public sealed class SoundTestForm : Form
                 _channels.Controls.Add(button);
             }
 
-            _status.UiText = "Выберите динамик. Перед тестом установите комфортную громкость Windows.";
+            _status.Text = "Выберите динамик. Перед тестом установите комфортную громкость Windows.";
         }
         catch (Exception ex)
         {
-            _details.UiText = "Не удалось прочитать формат устройства.";
-            _status.UiText = ex.Message;
+            _details.Text = "Не удалось прочитать формат устройства.";
+            _status.Text = ex.Message;
         }
     }
 
@@ -230,13 +230,13 @@ public sealed class SoundTestForm : Form
             _output = new WasapiOut(device, AudioClientShareMode.Shared, true, 100);
             _output.Init(new SampleToWaveProvider(provider));
             _output.Play();
-            _status.UiText = $"Воспроизводится тестовый звук: {name}.";
+            _status.Text = $"Воспроизводится тестовый звук: {name}.";
             _stopTimer.Start();
         }
         catch (Exception ex)
         {
             StopPlayback();
-            _status.UiText = "Ошибка воспроизведения: " + ex.Message;
+            _status.Text = "Ошибка воспроизведения: " + ex.Message;
         }
     }
 
@@ -250,7 +250,7 @@ public sealed class SoundTestForm : Form
 
     private static Label MakeLabel(string text) => new()
     {
-        UiText = text,
+        TextColor = text,
         Dock = DockStyle.Fill,
         ForeColor = Muted,
         TextAlign = ContentAlignment.MiddleLeft
