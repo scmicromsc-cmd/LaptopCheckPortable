@@ -9,6 +9,7 @@ internal static class AppTheme
     public static readonly Color ButtonHover = Color.FromArgb(53, 75, 101);
     public static readonly Color ButtonPressed = Color.FromArgb(37, 99, 235);
     public static readonly Color PrimaryText = Color.FromArgb(235, 241, 249);
+    public static readonly Color SecondaryText = Color.FromArgb(153, 167, 187);
 
     public static void StyleButton(Button button)
     {
