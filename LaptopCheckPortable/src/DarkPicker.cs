@@ -212,7 +212,9 @@ internal sealed class DarkPicker : Control
             Math.Min(location.Y, workingArea.Bottom - popup.Height));
         popup.Location = location;
 
-        popup.Show(this);
+        Form? ownerForm = FindForm();
+        if (ownerForm != null) popup.Show(ownerForm);
+        else popup.Show();
         list.Focus();
     }
 
