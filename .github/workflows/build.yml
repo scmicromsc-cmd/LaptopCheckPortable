@@ -1,5 +1,5 @@
 
-name: Build LaptopCheck Portable
+name: Build LaptopCheck Portable # PR validation
 
 on:
   workflow_dispatch:
