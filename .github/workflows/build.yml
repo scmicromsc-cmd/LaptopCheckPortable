@@ -29,7 +29,6 @@ jobs:
       matrix:
         rid:
           - win-x64
-          - win-x86
 
     steps:
       - name: Get source code
