@@ -69,7 +69,7 @@ public sealed class KeyboardTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(22),
+            Padding = new Padding(18),
             ColumnCount = 1,
             RowCount = 3,
             BackColor = BackgroundColor
