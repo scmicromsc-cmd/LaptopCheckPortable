@@ -15,6 +15,8 @@ internal static class AppTheme
     public static readonly Color PrimaryText = Color.FromArgb(235, 241, 249);
     public static readonly Color SecondaryText = Color.FromArgb(153, 167, 187);
     private static readonly Color SubtleShadow = Color.FromArgb(42, 0, 0, 0);
+    private static readonly Color QuickTileFace = Color.FromArgb(30, 42, 59);
+    private static readonly Color QuickTileHover = Color.FromArgb(42, 57, 77);
 
     public static void ApplyWindowChrome(Form form)
     {
@@ -46,6 +48,216 @@ internal static class AppTheme
 
         control.HandleCreated += (_, _) => Apply();
         if (control.IsHandleCreated) Apply();
+    }
+
+
+    public static void StyleSegmentButton(Button button)
+    {
+        button.FlatStyle = FlatStyle.Flat;
+        button.UseVisualStyleBackColor = false;
+        button.BackColor = Surface;
+        button.ForeColor = PrimaryText;
+        button.Font = new Font("Segoe UI Semibold", 9.25f);
+        button.FlatAppearance.BorderSize = 0;
+        button.Cursor = Cursors.Hand;
+        button.Padding = new Padding(8, 1, 8, 1);
+        button.Tag = false;
+
+        bool hovered = false;
+        button.MouseEnter += (_, _) => { hovered = true; button.Invalidate(); };
+        button.MouseLeave += (_, _) => { hovered = false; button.Invalidate(); };
+
+        button.Paint += (_, e) =>
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.Clear(button.Parent?.BackColor ?? WindowBackground);
+
+            var bounds = new RectangleF(1f, 1f,
+                Math.Max(1, button.ClientSize.Width - 2f),
+                Math.Max(1, button.ClientSize.Height - 2f));
+            bool active = button.Tag is bool value && value;
+            Color face = active ? ButtonActive : hovered ? ButtonHover : Surface;
+
+            using var path = CreateRoundedPath(bounds, 7f);
+            using var brush = new SolidBrush(face);
+            using var border = new Pen(active ? Color.FromArgb(91, 125, 164) : ButtonBorder, 0.8f);
+            g.FillPath(brush, path);
+            g.DrawPath(border, path);
+
+            TextRenderer.DrawText(
+                g, button.Text, button.Font,
+                Rectangle.Inflate(button.ClientRectangle, -6, -2),
+                button.Enabled ? PrimaryText : SecondaryText,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        };
+    }
+
+    public static void SetSegmentButtonActive(Button button, bool active)
+    {
+        button.Tag = active;
+        button.Invalidate();
+    }
+
+    public static void StyleQuickTestButton(Button button, string title, string iconName)
+    {
+        button.Text = string.Empty;
+        button.AccessibleName = title;
+        button.FlatStyle = FlatStyle.Flat;
+        button.UseVisualStyleBackColor = false;
+        button.BackColor = QuickTileFace;
+        button.ForeColor = PrimaryText;
+        button.Font = new Font("Segoe UI Semibold", 9.25f);
+        button.FlatAppearance.BorderSize = 0;
+        button.Cursor = Cursors.Hand;
+        button.Padding = Padding.Empty;
+
+        bool hovered = false;
+        bool pressed = false;
+        button.MouseEnter += (_, _) => { hovered = true; button.Invalidate(); };
+        button.MouseLeave += (_, _) => { hovered = false; pressed = false; button.Invalidate(); };
+        button.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left) { pressed = true; button.Invalidate(); } };
+        button.MouseUp += (_, _) => { pressed = false; button.Invalidate(); };
+
+        button.Paint += (_, e) =>
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.Clear(button.Parent?.BackColor ?? WindowBackground);
+
+            var bounds = new RectangleF(1f, 1f,
+                Math.Max(1, button.ClientSize.Width - 2f),
+                Math.Max(1, button.ClientSize.Height - 4f));
+            using (var shadowPath = CreateRoundedPath(new RectangleF(bounds.X, bounds.Y + 2, bounds.Width, bounds.Height), 8f))
+            using (var shadowBrush = new SolidBrush(SubtleShadow))
+                g.FillPath(shadowBrush, shadowPath);
+
+            Color face = pressed ? ButtonPressed : hovered ? QuickTileHover : QuickTileFace;
+            if (!button.Enabled) face = Color.FromArgb(39, 48, 61);
+            using (var facePath = CreateRoundedPath(bounds, 8f))
+            using (var faceBrush = new SolidBrush(face))
+            using (var borderPen = new Pen(hovered ? Color.FromArgb(101, 130, 164) : Color.FromArgb(56, 73, 94), 0.8f))
+            {
+                g.FillPath(faceBrush, facePath);
+                g.DrawPath(borderPen, facePath);
+            }
+
+            Size textSize = TextRenderer.MeasureText(
+                g, title, button.Font, new Size(int.MaxValue, int.MaxValue),
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+            const int iconSize = 18;
+            const int spacing = 7;
+            int totalWidth = textSize.Width + spacing + iconSize;
+            int startX = Math.Max(8, (button.ClientSize.Width - totalWidth) / 2);
+            int textY = Math.Max(0, (button.ClientSize.Height - textSize.Height) / 2 - 1);
+            var textBounds = new Rectangle(startX, textY, textSize.Width + 2, textSize.Height + 2);
+
+            TextRenderer.DrawText(
+                g, title, button.Font, textBounds,
+                button.Enabled ? PrimaryText : SecondaryText,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+
+            var iconBounds = new Rectangle(
+                textBounds.Right + spacing,
+                (button.ClientSize.Height - iconSize) / 2 - 1,
+                iconSize,
+                iconSize);
+            DrawIcon(g, iconName, iconBounds, Color.FromArgb(126, 183, 245));
+        };
+    }
+
+    public static void DrawIcon(Graphics graphics, string name, Rectangle bounds, Color color)
+    {
+        if (bounds.Width <= 0 || bounds.Height <= 0) return;
+
+        GraphicsState state = graphics.Save();
+        try
+        {
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.TranslateTransform(bounds.X, bounds.Y);
+            graphics.ScaleTransform(bounds.Width / 24f, bounds.Height / 24f);
+
+            using var pen = new Pen(color, 1.8f)
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round,
+                LineJoin = LineJoin.Round
+            };
+
+            switch (name)
+            {
+                case "keyboard":
+                    DrawRoundedOutline(graphics, pen, 2.5f, 5f, 19f, 14f, 2f);
+                    graphics.DrawLine(pen, 4.5f, 10f, 19.5f, 10f);
+                    graphics.DrawLine(pen, 4.5f, 14f, 19.5f, 14f);
+                    graphics.DrawLine(pen, 8f, 7.2f, 8f, 8.5f);
+                    graphics.DrawLine(pen, 12f, 7.2f, 12f, 8.5f);
+                    graphics.DrawLine(pen, 16f, 7.2f, 16f, 8.5f);
+                    graphics.DrawLine(pen, 9f, 17f, 15f, 17f);
+                    break;
+
+                case "display":
+                    DrawRoundedOutline(graphics, pen, 3f, 3f, 18f, 14f, 2f);
+                    graphics.DrawLine(pen, 12f, 17f, 12f, 20f);
+                    graphics.DrawLine(pen, 8f, 21f, 16f, 21f);
+                    break;
+
+                case "audio":
+                case "speaker":
+                    using (var speaker = new GraphicsPath())
+                    {
+                        speaker.AddLines(new[]
+                        {
+                            new PointF(3f, 9f), new PointF(7.2f, 9f),
+                            new PointF(12.5f, 5f), new PointF(12.5f, 19f),
+                            new PointF(7.2f, 15f), new PointF(3f, 15f)
+                        });
+                        speaker.CloseFigure();
+                        graphics.DrawPath(pen, speaker);
+                    }
+                    graphics.DrawArc(pen, 9.5f, 6.5f, 9f, 11f, -58f, 116f);
+                    graphics.DrawArc(pen, 9.5f, 3.5f, 14f, 17f, -58f, 116f);
+                    break;
+
+                case "camera":
+                    DrawRoundedOutline(graphics, pen, 2.5f, 7f, 19f, 13f, 2.5f);
+                    graphics.DrawLine(pen, 7f, 7f, 9f, 4.5f);
+                    graphics.DrawLine(pen, 9f, 4.5f, 15f, 4.5f);
+                    graphics.DrawLine(pen, 15f, 4.5f, 17f, 7f);
+                    graphics.DrawEllipse(pen, 8.5f, 9.5f, 7f, 7f);
+                    break;
+
+                case "battery":
+                    DrawRoundedOutline(graphics, pen, 2.5f, 6f, 18f, 12f, 2f);
+                    graphics.DrawLine(pen, 21f, 10f, 22.5f, 10f);
+                    graphics.DrawLine(pen, 22.5f, 10f, 22.5f, 14f);
+                    graphics.DrawLine(pen, 22.5f, 14f, 21f, 14f);
+                    graphics.DrawLine(pen, 12.5f, 7.8f, 9.5f, 12.5f);
+                    graphics.DrawLine(pen, 9.5f, 12.5f, 13f, 12.5f);
+                    graphics.DrawLine(pen, 13f, 12.5f, 11f, 16.2f);
+                    break;
+
+                default:
+                    graphics.DrawEllipse(pen, 5f, 5f, 14f, 14f);
+                    graphics.DrawLine(pen, 12f, 8f, 12f, 12f);
+                    graphics.DrawLine(pen, 12f, 12f, 15f, 15f);
+                    break;
+            }
+        }
+        finally
+        {
+            graphics.Restore(state);
+        }
+    }
+
+    private static void DrawRoundedOutline(Graphics graphics, Pen pen, float x, float y, float width, float height, float radius)
+    {
+        using var path = CreateRoundedPath(new RectangleF(x, y, width, height), radius);
+        graphics.DrawPath(pen, path);
     }
 
     public static void StyleComboBox(ComboBox combo)
