@@ -62,6 +62,8 @@ public sealed class MainForm : Form
         Directory.CreateDirectory(
             Path.Combine(AppContext.BaseDirectory, "Reports"));
 
+        AppTheme.ApplyWindowChrome(this);
+        AppTheme.ApplyDarkScrollBars(_log);
         BuildLayout();
         RefreshAll();
 
