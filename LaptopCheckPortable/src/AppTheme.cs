@@ -57,6 +57,9 @@ internal static class AppTheme
         combo.ForeColor = PrimaryText;
         combo.Font = new Font("Segoe UI", 9.5f);
         combo.ItemHeight = 25;
+        combo.Height = 32;
+        combo.MinimumSize = new Size(0, 32);
+        combo.Margin = new Padding(0, 6, 0, 6);
         combo.IntegralHeight = false;
         combo.DropDownHeight = 240;
         combo.DrawItem += (_, e) =>
