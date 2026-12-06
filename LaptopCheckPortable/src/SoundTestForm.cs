@@ -195,29 +195,33 @@ public sealed class SoundTestForm : Form
                 {
                     Text = "",
                     AccessibleName = names[channel],
-                    Size = new Size(132, 124),
+                    Size = new Size(156, 142),
                     Anchor = AnchorStyles.None,
                     Margin = new Padding(8),
                     FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.FromArgb(35, 47, 65),
+                    BackColor = Panel,
                     ForeColor = TextColor,
                     Cursor = Cursors.Hand,
                     TabStop = false
                 };
                 AppTheme.StyleButton(button);
+                button.BackColor = Panel;
+                button.FlatAppearance.BorderSize = 0;
+                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(38, 53, 72);
+                button.FlatAppearance.MouseDownBackColor = Color.FromArgb(37, 99, 235);
                 button.Paint += (_, e) =>
                 {
                     var bounds = button.ClientRectangle;
-                    using var speakerFont = new Font("Segoe MDL2 Assets", 34, FontStyle.Regular, GraphicsUnit.Point);
+                    using var speakerFont = new Font("Segoe MDL2 Assets", 44, FontStyle.Regular, GraphicsUnit.Point);
                     using var labelFont = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
                     using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
                     using var speakerBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
                     using var labelBrush = new SolidBrush(TextColor);
                     e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
                     e.Graphics.DrawString("\uE767", speakerFont, speakerBrush,
-                        new RectangleF(0, 15, bounds.Width, 58), format);
+                        new RectangleF(0, 10, bounds.Width, 76), format);
                     e.Graphics.DrawString(names[channel], labelFont, labelBrush,
-                        new RectangleF(5, 78, bounds.Width - 10, 32), format);
+                        new RectangleF(5, 91, bounds.Width - 10, 34), format);
                 };
                 button.Click += (_, _) => PlayChannel(channel, names[channel]);
                 _channels.Controls.Add(button, column, row);
