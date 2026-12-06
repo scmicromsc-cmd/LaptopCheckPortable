@@ -176,7 +176,7 @@ public sealed class SoundTestForm : Form
                 int channel = i;
                 var button = new Button
                 {
-                    TextColor = names[i] + Environment.NewLine + "Проверить",
+                    Text = names[i] + Environment.NewLine + "Проверить",
                     Size = new Size(158, 76),
                     Margin = new Padding(6),
                     FlatStyle = FlatStyle.Flat,
@@ -250,7 +250,7 @@ public sealed class SoundTestForm : Form
 
     private static Label MakeLabel(string text) => new()
     {
-        TextColor = text,
+        Text = text,
         Dock = DockStyle.Fill,
         ForeColor = Muted,
         TextAlign = ContentAlignment.MiddleLeft
