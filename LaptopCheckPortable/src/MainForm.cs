@@ -111,7 +111,7 @@ public sealed class MainForm : Form
             Text = "сц",
             AutoSize = true,
             ForeColor = MainText,
-            Font = new Font("Segoe UI Semibold", 24),
+            Font = new Font("Segoe UI Semibold", 22),
             Margin = Padding.Empty,
             TextAlign = ContentAlignment.MiddleCenter
         });
@@ -121,7 +121,7 @@ public sealed class MainForm : Form
             AutoSize = true,
             ForeColor = Color.FromArgb(239, 68, 68),
             Font = new Font("Segoe UI Semibold", 22),
-            Margin = new Padding(1, 0, 0, 0),
+            Margin = new Padding(-4, 0, 0, 0),
             TextAlign = ContentAlignment.MiddleCenter
         });
 
@@ -129,8 +129,8 @@ public sealed class MainForm : Form
         {
             Text = "Обновить сведения",
             Dock = DockStyle.Right,
-            Width = 175,
-            Height = 36,
+            Width = 158,
+            Height = 34,
             FlatStyle = FlatStyle.Flat,
             BackColor = PanelColor,
             ForeColor = MainText,
@@ -455,7 +455,7 @@ public sealed class MainForm : Form
         {
             Text = "",
             AccessibleName = title,
-            Size = new Size(190, 42),
+            Size = new Size(168, 38),
             Anchor = AnchorStyles.None,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(35, 47, 65),
@@ -473,18 +473,18 @@ public sealed class MainForm : Form
         button.Paint += (_, e) =>
         {
             var bounds = button.ClientRectangle;
-            using var iconFont = new Font("Segoe MDL2 Assets", 19, FontStyle.Regular, GraphicsUnit.Point);
-            using var titleFont = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
+            using var iconFont = new Font("Segoe MDL2 Assets", 13.5f, FontStyle.Regular, GraphicsUnit.Point);
+            using var titleFont = new Font("Segoe UI Semibold", 9f, FontStyle.Regular, GraphicsUnit.Point);
             using var format = new StringFormat
             {
                 Alignment = StringAlignment.Center,
                 LineAlignment = StringAlignment.Center
             };
             var titleSize = e.Graphics.MeasureString(title, titleFont);
-            const float iconWidth = 22f;
-            const float spacing = 10f;
+            const float iconWidth = 16f;
+            const float spacing = 6f;
             var totalWidth = titleSize.Width + spacing + iconWidth;
-            var startX = Math.Max(8f, (bounds.Width - totalWidth) / 2f);
+            var startX = Math.Max(5f, (bounds.Width - totalWidth) / 2f);
             var centerY = bounds.Height / 2f;
             e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             using var iconBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
