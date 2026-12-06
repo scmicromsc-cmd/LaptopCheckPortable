@@ -13,14 +13,14 @@ public sealed class SoundTestForm : Form
     private static readonly Color Muted = AppTheme.SecondaryText;
 
     private readonly MMDeviceEnumerator _enumerator = new();
-    private readonly ComboBox _devices = new();
+    private readonly DarkPicker _devices = new();
     private readonly FlowLayoutPanel _channels = new();
     private readonly Label _status = new();
     private readonly Label _details = new();
-    private readonly System.Windows.Forms.Timer _stopTimer = new() { Interval = 1600 };
+    private readonly System.Windows.Forms.Timer _stopTimer = new() { Interval = 2350 };
     private readonly List<MMDevice> _endpoints = new();
     private readonly MMDeviceEnumerator _captureEnumerator = new();
-    private readonly ComboBox _captureDevices = new();
+    private readonly DarkPicker _captureDevices = new();
     private readonly List<MMDevice> _captureEndpoints = new();
     private readonly Label _micStatus = new();
     private readonly Label _micLevelText = new();
@@ -88,8 +88,8 @@ public sealed class SoundTestForm : Form
             BackColor = Back
         };
 
-        _speakersTabButton = MakeAudioButton("Динамики", 112);
-        _microphoneTabButton = MakeAudioButton("Микрофон", 112);
+        _speakersTabButton = MakeSegmentButton("Динамики", 112);
+        _microphoneTabButton = MakeSegmentButton("Микрофон", 112);
         _speakersTabButton.Click += (_, _) => SwitchAudioPage(true);
         _microphoneTabButton.Click += (_, _) => SwitchAudioPage(false);
         tabs.Controls.Add(_speakersTabButton);
@@ -142,9 +142,8 @@ public sealed class SoundTestForm : Form
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         deviceRow.Controls.Add(MakeLabel("Устройство вывода"), 0, 0);
 
-        _devices.Dock = DockStyle.None;
-        _devices.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        AppTheme.StyleComboBox(_devices);
+        _devices.Dock = DockStyle.Fill;
+        _devices.Margin = new Padding(0, 5, 0, 5);
         _devices.SelectedIndexChanged += (_, _) => BuildChannelButtons();
         deviceRow.Controls.Add(_devices, 1, 0);
         root.Controls.Add(deviceRow, 0, 1);
@@ -218,9 +217,9 @@ public sealed class SoundTestForm : Form
         else _microphonePage.BringToFront();
 
         if (_speakersTabButton != null)
-            _speakersTabButton.BackColor = showSpeakers ? AppTheme.ButtonActive : AppTheme.ButtonFace;
+            AppTheme.SetSegmentButtonActive(_speakersTabButton, showSpeakers);
         if (_microphoneTabButton != null)
-            _microphoneTabButton.BackColor = showSpeakers ? AppTheme.ButtonFace : AppTheme.ButtonActive;
+            AppTheme.SetSegmentButtonActive(_microphoneTabButton, !showSpeakers);
     }
 
     private void LoadDevices()
@@ -283,23 +282,22 @@ public sealed class SoundTestForm : Form
                 button.Paint += (_, e) =>
                 {
                     var bounds = button.ClientRectangle;
-                    using var speakerFont = new Font("Segoe MDL2 Assets", 30, FontStyle.Regular, GraphicsUnit.Point);
                     using var labelFont = new Font("Segoe UI Semibold", 9.25f, FontStyle.Regular, GraphicsUnit.Point);
-                    using var format = new StringFormat
-                    {
-                        Alignment = StringAlignment.Center,
-                        LineAlignment = StringAlignment.Center,
-                        Trimming = StringTrimming.EllipsisCharacter,
-                        FormatFlags = StringFormatFlags.LineLimit
-                    };
-                    using var speakerBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
-                    using var labelBrush = new SolidBrush(TextColor);
 
-                    e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-                    e.Graphics.DrawString("\uE767", speakerFont, speakerBrush,
-                        new RectangleF(4, 8, bounds.Width - 8, 48), format);
-                    e.Graphics.DrawString(names[channel], labelFont, labelBrush,
-                        new RectangleF(7, 67, bounds.Width - 14, 48), format);
+                    AppTheme.DrawIcon(
+                        e.Graphics,
+                        "speaker",
+                        new Rectangle((bounds.Width - 34) / 2, 12, 34, 34),
+                        Color.FromArgb(126, 183, 245));
+
+                    TextRenderer.DrawText(
+                        e.Graphics,
+                        names[channel],
+                        labelFont,
+                        new Rectangle(7, 61, bounds.Width - 14, 53),
+                        TextColor,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                        TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 };
                 button.Click += (_, _) => PlayChannel(channel, names[channel]);
                 _channels.Controls.Add(button);
@@ -402,9 +400,8 @@ public sealed class SoundTestForm : Form
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         deviceRow.Controls.Add(MakeLabel("Устройство ввода"), 0, 0);
-        _captureDevices.Dock = DockStyle.None;
-        _captureDevices.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        AppTheme.StyleComboBox(_captureDevices);
+        _captureDevices.Dock = DockStyle.Fill;
+        _captureDevices.Margin = new Padding(0, 5, 0, 5);
         deviceRow.Controls.Add(_captureDevices, 1, 0);
         layout.Controls.Add(deviceRow, 0, 1);
 
@@ -481,6 +478,19 @@ public sealed class SoundTestForm : Form
             TabStop = false
         };
         AppTheme.StyleButton(button);
+        return button;
+    }
+
+    private static Button MakeSegmentButton(string caption, int width)
+    {
+        var button = new Button
+        {
+            Text = caption,
+            Size = new Size(width, 34),
+            Margin = new Padding(0, 2, 8, 2),
+            TabStop = false
+        };
+        AppTheme.StyleSegmentButton(button);
         return button;
     }
 
@@ -730,7 +740,7 @@ public sealed class SoundTestForm : Form
         {
             _channels = channels;
             _target = target;
-            _totalFrames = (int)(sampleRate * 1.38);
+            _totalFrames = (int)(sampleRate * 2.05);
             WaveFormat = NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, channels);
         }
 
@@ -752,21 +762,29 @@ public sealed class SoundTestForm : Form
                     double fadeOut = Math.Min(1d, remaining / 0.16d);
                     double envelope = Math.Min(fadeIn, fadeOut);
 
-                    // Короткий мягкий трёхнотный сигнал: его легче различать,
-                    // но он не звучит как резкий непрерывный писк.
-                    const double noteLength = 0.34d;
-                    const double noteSpacing = 0.42d;
+                    // Оригинальная короткая «искристая» мелодия: вверх, маленькая вершина и мягкий спуск.
+                    // Несколько гармоник придают звуку характер колокольчика, не превращая его в резкий писк.
+                    const double noteLength = 0.215d;
+                    const double noteSpacing = 0.265d;
                     int noteIndex = (int)(time / noteSpacing);
                     double noteTime = time - noteIndex * noteSpacing;
-                    double[] notes = { 523.25d, 659.25d, 783.99d };
+                    double[] notes =
+                    {
+                        523.25d, 659.25d, 783.99d, 1046.50d,
+                        783.99d, 659.25d, 523.25d
+                    };
                     if (noteIndex < notes.Length && noteTime < noteLength)
                     {
-                        double attack = Math.Min(1d, noteTime / 0.025d);
-                        double release = Math.Min(1d, (noteLength - noteTime) / 0.045d);
+                        double attack = Math.Min(1d, noteTime / 0.012d);
+                        double release = Math.Min(1d, (noteLength - noteTime) / 0.055d);
                         double noteEnvelope = Math.Min(attack, release);
+                        double phase = 2d * Math.PI * notes[noteIndex] * noteTime;
+                        double chime =
+                            Math.Sin(phase) * 0.78d +
+                            Math.Sin(phase * 2d) * 0.17d +
+                            Math.Sin(phase * 3d) * 0.05d;
                         sample = (float)(
-                            Math.Sin(2d * Math.PI * notes[noteIndex] * noteTime) *
-                            0.20d * envelope * noteEnvelope);
+                            chime * 0.16d * envelope * noteEnvelope);
                     }
                 }
 
