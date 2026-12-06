@@ -25,11 +25,16 @@ public sealed class TemperatureService : IDisposable
             if (!_opened)
                 return "LibreHardwareMonitor не открыл доступ к датчикам. " + _openError;
 
-            return string.Join(" · ", new[]
-            {
-                $"Обнаружено устройств: {_computer.Hardware.Count}",
-                string.IsNullOrWhiteSpace(_lastReadError) ? "" : "Ошибка чтения: " + _lastReadError
-            }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            var lines = new List<string>();
+            foreach (var hardware in _computer.Hardware)
+                AppendHardwareDiagnostic(hardware, lines, 0);
+
+            if (!string.IsNullOrWhiteSpace(_lastReadError))
+                lines.Add("Ошибка чтения: " + _lastReadError);
+
+            return lines.Count == 0
+                ? "Устройства не перечислены."
+                : string.Join(" || ", lines);
         }
     }
 
@@ -92,6 +97,46 @@ public sealed class TemperatureService : IDisposable
 
         foreach (var child in children)
             ReadHardwareTree(child, result);
+    }
+
+    private static void AppendHardwareDiagnostic(IHardware hardware, List<string> lines, int depth)
+    {
+        try
+        {
+            var sensors = hardware.Sensors.ToArray();
+            var temperatures = sensors
+                .Where(s => s.SensorType == SensorType.Temperature)
+                .Select(s => $"{s.Name}={(s.Value.HasValue ? s.Value.Value.ToString("0.0") + "°C" : "нет значения")}")
+                .ToArray();
+
+            var otherTypes = sensors
+                .Where(s => s.SensorType != SensorType.Temperature)
+                .Select(s => s.SensorType.ToString())
+                .Distinct()
+                .ToArray();
+
+            var indent = depth == 0 ? "" : "↳ ";
+            var line = $"{indent}{hardware.Name} [{hardware.HardwareType}]: датчиков {sensors.Length}, температурных {temperatures.Length}";
+            if (temperatures.Length > 0)
+                line += " (" + string.Join(", ", temperatures.Take(8)) + ")";
+            if (otherTypes.Length > 0)
+                line += "; прочие типы: " + string.Join(", ", otherTypes.Take(6));
+            lines.Add(line);
+        }
+        catch (Exception ex)
+        {
+            lines.Add($"{hardware.Name} [{hardware.HardwareType}]: ошибка списка датчиков — {ex.Message}");
+        }
+
+        try
+        {
+            foreach (var child in hardware.SubHardware)
+                AppendHardwareDiagnostic(child, lines, depth + 1);
+        }
+        catch (Exception ex)
+        {
+            lines.Add($"{hardware.Name}: ошибка дочерних устройств — {ex.Message}");
+        }
     }
 
     private static void Add(
