@@ -9,7 +9,6 @@ public sealed class MainForm : Form
 {
     private static readonly Color BackgroundColor = AppTheme.WindowBackground;
     private static readonly Color PanelColor = AppTheme.Surface;
-    private static readonly Color PanelBorder = AppTheme.ButtonBorder;
     private static readonly Color MainText = AppTheme.PrimaryText;
     private static readonly Color SecondaryText = AppTheme.SecondaryText;
 
@@ -77,7 +76,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 4,
-            Padding = new Padding(20),
+            Padding = new Padding(22),
             BackColor = BackgroundColor
         };
 
