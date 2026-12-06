@@ -504,16 +504,14 @@ public sealed class SoundTestForm : Form
         var capture = _capture;
         if (capture == null || IsDisposed || !IsHandleCreated) return;
 
-        var format = capture.WaveFormat;
+        // Приводим WAVE_FORMAT_EXTENSIBLE к обычному PCM/IEEE Float,
+        // чтобы корректно определить тип данных и не читать float как целые числа.
+        var format = capture.WaveFormat.AsStandardWaveFormat();
         int bytesPerSample = Math.Max(1, format.BitsPerSample / 8);
         double sum = 0;
         long count = 0;
         bool isFloat = format.Encoding == WaveFormatEncoding.IeeeFloat;
-        if (format.Encoding == WaveFormatEncoding.Extensible &&
-            format is WaveFormatExtensible extensible)
-        {
-            isFloat = extensible.SubFormat == new Guid("00000003-0000-0010-8000-00aa00389b71");
-        }
+        bool isPcm = format.Encoding == WaveFormatEncoding.Pcm;
 
         for (int offset = 0; offset + bytesPerSample <= e.BytesRecorded; offset += bytesPerSample)
         {
@@ -526,8 +524,7 @@ public sealed class SoundTestForm : Form
             {
                 sample = BitConverter.ToDouble(e.Buffer, offset);
             }
-            else if (format.Encoding == WaveFormatEncoding.Pcm ||
-                     format.Encoding == WaveFormatEncoding.Extensible)
+            else if (isPcm)
             {
                 sample = format.BitsPerSample switch
                 {
