@@ -129,6 +129,7 @@ public sealed class SoundTestForm : Form
             Padding = new Padding(16),
             AutoScroll = true
         };
+        AppTheme.ApplyDarkScrollBars(channelCard);
         var channelTitle = new Label
         {
             Text = "Нажмите на канал, чтобы проверить соответствующий динамик",
