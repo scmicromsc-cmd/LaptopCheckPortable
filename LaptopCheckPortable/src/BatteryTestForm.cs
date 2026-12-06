@@ -23,6 +23,7 @@ public sealed class BatteryTestForm : Form
         BackColor = Back;
         ForeColor = TextColor;
         Font = new Font("Segoe UI", 9.5f);
+        AppTheme.ApplyWindowChrome(this);
         BuildLayout();
         RefreshData();
     }
