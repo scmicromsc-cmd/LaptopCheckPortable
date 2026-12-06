@@ -84,7 +84,7 @@ public sealed class CameraTestForm : Form
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 5, 10, 0)
         };
-        b.FlatAppearance.BorderColor = Color.FromArgb(48, 62, 82);
+        AppTheme.StyleButton(b);
         return b;
     }
 
