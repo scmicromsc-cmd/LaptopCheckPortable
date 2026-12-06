@@ -210,7 +210,7 @@ public sealed class KeyboardTestForm : Form
             ("E У", Keys.E, 43), ("R К", Keys.R, 43), ("T Е", Keys.T, 43),
             ("Y Н", Keys.Y, 43), ("U Г", Keys.U, 43), ("I Ш", Keys.I, 43),
             ("O Щ", Keys.O, 43), ("P З", Keys.P, 43), ("[ Х", Keys.OemOpenBrackets, 43),
-            ("] Ъ", Keys.Oem6, 43), ("Enter", Keys.Enter, 88)
+            ("] Ъ", Keys.Oem6, 43), ("\\", Keys.Oem5, 43)
         });
         AddKeyRow(main, new (string, Keys, int)[]
         {
@@ -218,7 +218,7 @@ public sealed class KeyboardTestForm : Form
             ("D В", Keys.D, 43), ("F А", Keys.F, 43), ("G П", Keys.G, 43),
             ("H Р", Keys.H, 43), ("J О", Keys.J, 43), ("K Л", Keys.K, 43),
             ("L Д", Keys.L, 43), ("; Ж", Keys.Oem1, 43), ("' Э", Keys.Oem7, 43),
-            ("", Keys.None, 88)
+            ("Enter", Keys.Enter, 88)
         });
         AddKeyRow(main, new (string, Keys, int)[]
         {
@@ -261,11 +261,11 @@ public sealed class KeyboardTestForm : Form
         });
         AddKeyRow(num, new (string, Keys, int)[]
         {
-            ("4", Keys.NumPad4, 43), ("5", Keys.NumPad5, 43), ("6", Keys.NumPad6, 43), ("+", Keys.Add, 43)
+            ("4", Keys.NumPad4, 43), ("5", Keys.NumPad5, 43), ("6", Keys.NumPad6, 43), ("", Keys.None, 43)
         });
         AddKeyRow(num, new (string, Keys, int)[]
         {
-            ("1", Keys.NumPad1, 43), ("2", Keys.NumPad2, 43), ("3", Keys.NumPad3, 43), ("Ent", Keys.Enter, 43)
+            ("1", Keys.NumPad1, 43), ("2", Keys.NumPad2, 43), ("3", Keys.NumPad3, 43), ("Enter", Keys.Enter, 43)
         });
         AddKeyRow(num, new (string, Keys, int)[]
         {
