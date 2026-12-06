@@ -16,7 +16,7 @@ public sealed class BatteryTestForm : Form
 
     public BatteryTestForm()
     {
-        Text = "LaptopCheck — проверка аккумулятора";
+        Text = "сц micro — проверка аккумулятора";
         Size = new Size(640, 390);
         MinimumSize = new Size(540, 320);
         StartPosition = FormStartPosition.CenterParent;
