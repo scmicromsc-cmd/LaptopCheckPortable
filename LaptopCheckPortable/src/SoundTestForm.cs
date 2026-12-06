@@ -34,7 +34,7 @@ public sealed class SoundTestForm : Form
 
     public SoundTestForm()
     {
-        Text = "LaptopCheck — Аудио";
+        Text = "сц micro — Аудио";
         Size = new Size(760, 560);
         MinimumSize = new Size(620, 440);
         StartPosition = FormStartPosition.CenterParent;
