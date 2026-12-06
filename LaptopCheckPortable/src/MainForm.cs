@@ -30,6 +30,7 @@ public sealed class MainForm : Form
     private readonly Label _gpuTemp = ValueLabel("Нет данных");
     private readonly Label _diskTemp = ValueLabel("Нет данных");
     private readonly Label _tempNote = ValueLabel("Опрос...");
+    private string _lastCpuDiagnostic = "";
 
     private readonly TextBox _log = new()
     {
@@ -173,58 +174,58 @@ public sealed class MainForm : Form
         var testsLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 4,
-            BackColor = PanelColor
+            ColumnCount = 3,
+            RowCount = 3,
+            BackColor = PanelColor,
+            Padding = new Padding(2, 0, 2, 0)
         };
 
-        testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        for (int i = 0; i < 3; i++)
+            testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
 
         testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33f));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33f));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 33.34f));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
 
         var testsTitle = SectionTitle("Быстрые тесты");
         testsLayout.Controls.Add(testsTitle, 0, 0);
-        testsLayout.SetColumnSpan(testsTitle, 2);
+        testsLayout.SetColumnSpan(testsTitle, 3);
 
-        testsLayout.Controls.Add(TestButton("Клавиатура", "Клавиши и NumPad", () =>
+        testsLayout.Controls.Add(TestButton("\\uE765", "Клавиатура", () =>
         {
             using var form = new KeyboardTestForm();
             form.ShowDialog(this);
         }), 0, 1);
 
-        testsLayout.Controls.Add(TestButton("Экран", "Цвета и пиксели", () =>
+        testsLayout.Controls.Add(TestButton("\\uE7F4", "Экран", () =>
         {
             using var form = new ScreenTestForm();
             form.ShowDialog(this);
         }), 1, 1);
 
-        testsLayout.Controls.Add(TestButton("Звук", "Проверка каждого динамика", () =>
+        testsLayout.Controls.Add(TestButton("\\uE767", "Звук", () =>
         {
             using var form = new SoundTestForm();
             form.ShowDialog(this);
-        }), 0, 2);
+        }), 2, 1);
 
-        testsLayout.Controls.Add(TestButton("Камера", "Обнаружение и проверка камеры", () =>
+        testsLayout.Controls.Add(TestButton("\\uE722", "Камера", () =>
         {
             using var form = new CameraTestForm();
             form.ShowDialog(this);
-        }), 1, 2);
+        }), 0, 2);
 
-        testsLayout.Controls.Add(TestButton("Аккумулятор", "Заряд и состояние батареи", () =>
+        testsLayout.Controls.Add(TestButton("\\uE83F", "Аккумулятор", () =>
         {
             using var form = new BatteryTestForm();
             form.ShowDialog(this);
-        }), 0, 3);
+        }), 1, 2);
 
-        testsLayout.Controls.Add(TestButton("Микрофон", "Проверка входящего сигнала", () =>
+        testsLayout.Controls.Add(TestButton("\\uE720", "Микрофон", () =>
         {
             using var form = new MicrophoneTestForm();
             form.ShowDialog(this);
-        }), 1, 3);
+        }), 2, 2);
 
         testsCard.Controls.Add(testsLayout);
         root.Controls.Add(testsCard, 0, 2);
@@ -432,31 +433,49 @@ public sealed class MainForm : Form
     }
 
     private static Button TestButton(
+        string glyph,
         string title,
-        string hint,
         Action action)
     {
         var button = new Button
         {
-            Text = title + Environment.NewLine + hint,
+            Text = "",
+            AccessibleName = title,
             Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(35, 47, 65),
             ForeColor = MainText,
-            Font = new Font("Segoe UI", 9),
-            Padding = new Padding(12, 0, 5, 0),
-            Margin = new Padding(3, 2, 5, 3),
+            Margin = new Padding(4, 3, 4, 4),
             Cursor = Cursors.Hand,
-            TabStop = false
+            TabStop = false,
+            UseVisualStyleBackColor = false
         };
 
         button.FlatAppearance.BorderColor = PanelBorder;
-        button.FlatAppearance.MouseOverBackColor =
-            Color.FromArgb(44, 61, 82);
+        button.FlatAppearance.MouseOverBackColor = Color.FromArgb(44, 61, 82);
+
+        button.Paint += (_, e) =>
+        {
+            var bounds = button.ClientRectangle;
+            var iconFont = new Font("Segoe MDL2 Assets", 23, FontStyle.Regular, GraphicsUnit.Point);
+            var titleFont = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
+            using (iconFont)
+            using (titleFont)
+            using (var format = new StringFormat
+            {
+                Alignment = StringAlignment.Center,
+                LineAlignment = StringAlignment.Center
+            })
+            {
+                var iconRect = new RectangleF(0, Math.Max(5, bounds.Height / 2f - 29), bounds.Width, 31);
+                var titleRect = new RectangleF(4, bounds.Height / 2f + 4, bounds.Width - 8, 23);
+                e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                e.Graphics.DrawString(glyph, iconFont, new SolidBrush(Color.FromArgb(112, 178, 255)), iconRect, format);
+                e.Graphics.DrawString(title, titleFont, new SolidBrush(MainText), titleRect, format);
+            }
+        };
 
         button.Click += (_, _) => action();
-
         return button;
     }
 
@@ -527,8 +546,20 @@ public sealed class MainForm : Form
                 ? $"Доступно: {values.Count}"
                 : "Не обнаружены";
 
-            if (cpu.Length == 0 && _temperatures.DiagnosticSummary.Length > 0)
-                Log("CPU-датчики: " + _temperatures.DiagnosticSummary);
+            if (cpu.Length == 0)
+            {
+                var diagnostic = _temperatures.DiagnosticSummary;
+                if (!string.IsNullOrWhiteSpace(diagnostic) &&
+                    !string.Equals(diagnostic, _lastCpuDiagnostic, StringComparison.Ordinal))
+                {
+                    Log("Диагностика датчиков: " + diagnostic);
+                    _lastCpuDiagnostic = diagnostic;
+                }
+            }
+            else
+            {
+                _lastCpuDiagnostic = "";
+            }
 
         }
         catch (Exception ex)
