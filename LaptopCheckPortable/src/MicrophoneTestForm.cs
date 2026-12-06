@@ -7,7 +7,7 @@ public sealed class MicrophoneTestForm : Form
 {
     private static readonly Color Back = Color.FromArgb(17, 24, 39);
     private static readonly Color Panel = Color.FromArgb(27, 36, 51);
-    private static readonly Color Text = Color.FromArgb(235, 241, 249);
+    private static readonly Color UiText = Color.FromArgb(235, 241, 249);
     private static readonly Color Muted = Color.FromArgb(153, 167, 187);
     private readonly Label _status = new();
     private readonly Label _levelText = new();
@@ -17,12 +17,12 @@ public sealed class MicrophoneTestForm : Form
 
     public MicrophoneTestForm()
     {
-        Text = "LaptopCheck — проверка микрофона";
+        UiText = "LaptopCheck — проверка микрофона";
         Size = new Size(620, 390);
         MinimumSize = new Size(520, 320);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
-        ForeColor = Text;
+        ForeColor = UiText;
         Font = new Font("Segoe UI", 9.5f);
         BuildLayout();
         FormClosed += (_, _) => StopCapture();
@@ -47,22 +47,22 @@ public sealed class MicrophoneTestForm : Form
 
         root.Controls.Add(new Label
         {
-            Text = "Проверка входящего звука",
+            UiText = "Проверка входящего звука",
             Dock = DockStyle.Fill,
             Font = new Font("Segoe UI Semibold", 17),
-            ForeColor = Text,
+            ForeColor = UiText,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
 
-        _status.Text = "Нажмите «Начать проверку» и произнесите несколько слов.";
+        _status.UiText = "Нажмите «Начать проверку» и произнесите несколько слов.";
         _status.Dock = DockStyle.Fill;
         _status.ForeColor = Muted;
         _status.TextAlign = ContentAlignment.MiddleLeft;
         root.Controls.Add(_status, 0, 1);
 
-        _levelText.Text = "Уровень сигнала";
+        _levelText.UiText = "Уровень сигнала";
         _levelText.Dock = DockStyle.Fill;
-        _levelText.ForeColor = Text;
+        _levelText.ForeColor = UiText;
         _levelText.TextAlign = ContentAlignment.MiddleLeft;
         root.Controls.Add(_levelText, 0, 2);
 
@@ -89,11 +89,11 @@ public sealed class MicrophoneTestForm : Form
     {
         var b = new Button
         {
-            Text = caption,
+            UiText = caption,
             Size = new Size(160, 38),
             FlatStyle = FlatStyle.Flat,
             BackColor = Panel,
-            ForeColor = Text,
+            ForeColor = UiText,
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 5, 10, 0)
         };
@@ -113,17 +113,17 @@ public sealed class MicrophoneTestForm : Form
             _capture.RecordingStopped += (_, e) =>
             {
                 if (!IsDisposed && IsHandleCreated)
-                    BeginInvoke(() => _status.Text = e.Exception == null
+                    BeginInvoke(() => _status.UiText = e.Exception == null
                         ? "Запись остановлена."
                         : "Ошибка микрофона: " + e.Exception.Message);
             };
             _capture.StartRecording();
-            _status.Text = "Микрофон активен. Говорите — индикатор должен реагировать.";
+            _status.UiText = "Микрофон активен. Говорите — индикатор должен реагировать.";
         }
         catch (Exception ex)
         {
             StopCapture();
-            _status.Text = "Не удалось запустить микрофон: " + ex.Message;
+            _status.UiText = "Не удалось запустить микрофон: " + ex.Message;
         }
     }
 
@@ -166,7 +166,7 @@ public sealed class MicrophoneTestForm : Form
                 if (!IsDisposed)
                 {
                     _level.Value = percent;
-                    _levelText.Text = $"Уровень сигнала: {percent}%";
+                    _levelText.UiText = $"Уровень сигнала: {percent}%";
                 }
             });
         }
