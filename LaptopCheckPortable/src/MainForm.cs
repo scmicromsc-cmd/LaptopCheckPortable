@@ -12,7 +12,6 @@ public sealed class MainForm : Form
     private static readonly Color PanelBorder = Color.FromArgb(48, 62, 82);
     private static readonly Color MainText = Color.FromArgb(235, 241, 249);
     private static readonly Color SecondaryText = Color.FromArgb(153, 167, 187);
-    private static readonly Color AccentColor = Color.FromArgb(34, 197, 94);
 
     private readonly SystemInfoService _system = new();
     private readonly TemperatureService _temperatures = new();
@@ -111,7 +110,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Left,
             Width = 130,
             Font = new Font("Segoe UI Semibold", 12),
-            ForeColor = AccentColor,
+            ForeColor = SecondaryText,
             TextAlign = ContentAlignment.MiddleLeft
         };
 
@@ -175,62 +174,57 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
-            RowCount = 3,
+            RowCount = 4,
             BackColor = PanelColor
         };
 
-        testsLayout.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 50));
-        testsLayout.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 50));
+        testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
-        testsLayout.RowStyles.Add(
-            new RowStyle(SizeType.Absolute, 27));
-        testsLayout.RowStyles.Add(
-            new RowStyle(SizeType.Percent, 50));
-        testsLayout.RowStyles.Add(
-            new RowStyle(SizeType.Percent, 50));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33f));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33f));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 33.34f));
 
         var testsTitle = SectionTitle("Быстрые тесты");
         testsLayout.Controls.Add(testsTitle, 0, 0);
         testsLayout.SetColumnSpan(testsTitle, 2);
 
-        testsLayout.Controls.Add(
-            TestButton("Клавиатура", "Проверка клавиш и NumPad", () =>
-            {
-                using var form = new KeyboardTestForm();
-                form.ShowDialog(this);
-            }),
-            0, 1);
+        testsLayout.Controls.Add(TestButton("Клавиатура", "Клавиши и NumPad", () =>
+        {
+            using var form = new KeyboardTestForm();
+            form.ShowDialog(this);
+        }), 0, 1);
 
-        testsLayout.Controls.Add(
-            TestButton("Экран", "Цвета и проверка пикселей", () =>
-            {
-                using var form = new ScreenTestForm();
-                form.ShowDialog(this);
-            }),
-            1, 1);
+        testsLayout.Controls.Add(TestButton("Экран", "Цвета и пиксели", () =>
+        {
+            using var form = new ScreenTestForm();
+            form.ShowDialog(this);
+        }), 1, 1);
 
-        testsLayout.Controls.Add(
-            TestButton("Звук и микрофон", "Проверка аудиоустройств", () =>
-            {
-                try
-                {
-                    Console.Beep(440, 700);
-                    Log("Воспроизведён тестовый тон 440 Гц.");
-                }
-                catch (Exception ex)
-                {
-                    Log("Ошибка звукового теста: " + ex.Message);
-                }
-            }),
-            0, 2);
+        testsLayout.Controls.Add(TestButton("Звук", "Проверка каждого динамика", () =>
+        {
+            using var form = new SoundTestForm();
+            form.ShowDialog(this);
+        }), 0, 2);
 
-        testsLayout.Controls.Add(
-            TestButton("Камера", "Проверка изображения с камеры", () =>
-                ShowInfo("Камера",
-                    "Полноценная проверка камеры будет добавлена следующим этапом.")),
-            1, 2);
+        testsLayout.Controls.Add(TestButton("Камера", "Обнаружение и проверка камеры", () =>
+        {
+            using var form = new CameraTestForm();
+            form.ShowDialog(this);
+        }), 1, 2);
+
+        testsLayout.Controls.Add(TestButton("Аккумулятор", "Заряд и состояние батареи", () =>
+        {
+            using var form = new BatteryTestForm();
+            form.ShowDialog(this);
+        }), 0, 3);
+
+        testsLayout.Controls.Add(TestButton("Микрофон", "Проверка входящего сигнала", () =>
+        {
+            using var form = new MicrophoneTestForm();
+            form.ShowDialog(this);
+        }), 1, 3);
 
         testsCard.Controls.Add(testsLayout);
         root.Controls.Add(testsCard, 0, 2);
@@ -452,7 +446,7 @@ public sealed class MainForm : Form
             ForeColor = MainText,
             Font = new Font("Segoe UI", 9),
             Padding = new Padding(12, 0, 5, 0),
-            Margin = new Padding(3, 2, 7, 5),
+            Margin = new Padding(3, 2, 5, 3),
             Cursor = Cursors.Hand,
             TabStop = false
         };
@@ -532,6 +526,9 @@ public sealed class MainForm : Form
             _tempNote.Text = values.Count > 0
                 ? $"Доступно: {values.Count}"
                 : "Не обнаружены";
+
+            if (cpu.Length == 0 && _temperatures.DiagnosticSummary.Length > 0)
+                Log("CPU-датчики: " + _temperatures.DiagnosticSummary);
 
         }
         catch (Exception ex)
