@@ -295,11 +295,20 @@ public sealed class SoundTestForm : Form
                 if (frame < _totalFrames && channel == _target)
                 {
                     double time = (double)frame / WaveFormat.SampleRate;
-                    double fadeIn = Math.Min(1d, time / 0.08d);
+                    double fadeIn = Math.Min(1d, time / 0.055d);
                     double remaining = (double)(_totalFrames - frame) / WaveFormat.SampleRate;
-                    double fadeOut = Math.Min(1d, remaining / 0.18d);
+                    double fadeOut = Math.Min(1d, remaining / 0.16d);
                     double envelope = Math.Min(fadeIn, fadeOut);
-                    sample = (float)(Math.Sin(2d * Math.PI * 523.25d * time) * 0.22d * envelope);
+
+                    // Короткая двухнотная звуковая последовательность вместо однотонного писка.
+                    double frequency = time < 0.48d ? 523.25d : 659.25d;
+                    double phaseTime = time < 0.48d ? time : time - 0.48d;
+                    double noteEnvelope = time < 0.48d
+                        ? Math.Min(1d, (0.48d - time) / 0.045d)
+                        : Math.Min(1d, phaseTime / 0.035d);
+                    sample = (float)(
+                        Math.Sin(2d * Math.PI * frequency * phaseTime) *
+                        0.24d * envelope * noteEnvelope);
                 }
 
                 buffer[offset + written] = sample;
