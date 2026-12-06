@@ -16,7 +16,7 @@ public sealed class MicrophoneTestForm : Form
 
     public MicrophoneTestForm()
     {
-        Text = "LaptopCheck — проверка микрофона";
+        Text = "сц micro — проверка микрофона";
         Size = new Size(620, 390);
         MinimumSize = new Size(520, 320);
         StartPosition = FormStartPosition.CenterParent;
