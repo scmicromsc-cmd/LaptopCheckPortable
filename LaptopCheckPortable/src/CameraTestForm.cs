@@ -79,7 +79,10 @@ public sealed class CameraTestForm : Form
         var b = new Button
         {
             Text = caption,
-            Size = new Size(190, 36),
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Height = 36,
+            MinimumSize = new Size(0, 36),
             FlatStyle = FlatStyle.Flat,
             BackColor = Panel,
             ForeColor = TextColor,
@@ -87,6 +90,10 @@ public sealed class CameraTestForm : Form
             Margin = new Padding(0, 5, 10, 0)
         };
         AppTheme.StyleButton(b);
+        b.AutoSize = true;
+        b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        b.MinimumSize = new Size(0, 36);
+        b.Padding = new Padding(12, 1, 12, 1);
         return b;
     }
 
