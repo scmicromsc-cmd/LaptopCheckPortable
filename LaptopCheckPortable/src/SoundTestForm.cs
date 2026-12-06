@@ -34,7 +34,7 @@ public sealed class SoundTestForm : Form
 
     public SoundTestForm()
     {
-        Text = "Проверка динамиков";
+        Text = "LaptopCheck — Аудио";
         Size = new Size(760, 560);
         MinimumSize = new Size(620, 440);
         StartPosition = FormStartPosition.CenterParent;
@@ -69,6 +69,8 @@ public sealed class SoundTestForm : Form
         var tabs = new TabControl
         {
             Dock = DockStyle.Fill,
+            BackColor = Back,
+            ForeColor = TextColor,
             DrawMode = TabDrawMode.OwnerDrawFixed,
             ItemSize = new Size(110, 34),
             SizeMode = TabSizeMode.Fixed
@@ -430,10 +432,14 @@ public sealed class SoundTestForm : Form
 
             if (_captureDevices.Items.Count > 0)
             {
-                var defaultDevice = _captureEnumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Multimedia);
-                int defaultIndex = _captureEndpoints.FindIndex(x => x.ID == defaultDevice.ID);
-                _captureDevices.SelectedIndex = defaultIndex >= 0 ? defaultIndex : 0;
-                defaultDevice.Dispose();
+                _captureDevices.SelectedIndex = 0;
+                try
+                {
+                    using var defaultDevice = _captureEnumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Multimedia);
+                    int defaultIndex = _captureEndpoints.FindIndex(x => x.ID == defaultDevice.ID);
+                    if (defaultIndex >= 0) _captureDevices.SelectedIndex = defaultIndex;
+                }
+                catch { }
             }
             else
             {
