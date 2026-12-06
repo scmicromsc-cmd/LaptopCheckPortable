@@ -11,11 +11,10 @@ public sealed class SoundTestForm : Form
     private static readonly Color Panel = AppTheme.Surface;
     private static readonly Color TextColor = AppTheme.PrimaryText;
     private static readonly Color Muted = AppTheme.SecondaryText;
-    private static readonly Color Green = Color.FromArgb(34, 197, 94);
 
     private readonly MMDeviceEnumerator _enumerator = new();
     private readonly ComboBox _devices = new();
-    private readonly TableLayoutPanel _channels = new();
+    private readonly FlowLayoutPanel _channels = new();
     private readonly Label _status = new();
     private readonly Label _details = new();
     private readonly System.Windows.Forms.Timer _stopTimer = new() { Interval = 1600 };
@@ -25,7 +24,12 @@ public sealed class SoundTestForm : Form
     private readonly List<MMDevice> _captureEndpoints = new();
     private readonly Label _micStatus = new();
     private readonly Label _micLevelText = new();
-    private readonly ProgressBar _micLevel = new() { Minimum = 0, Maximum = 100 };
+    private readonly Panel _micLevel = new();
+    private int _micLevelPercent;
+    private Panel? _speakerPage;
+    private Panel? _microphonePage;
+    private Button? _speakersTabButton;
+    private Button? _microphoneTabButton;
     private Button? _micStart;
     private Button? _micStop;
     private WasapiCapture? _capture;
@@ -51,55 +55,77 @@ public sealed class SoundTestForm : Form
         AppTheme.ApplyDarkScrollBars(_channels);
         LoadDevices();
         LoadCaptureDevices();
-        _stopTimer.Tick += (_, _) => StopPlayback();
+        _stopTimer.Tick += (_, _) => StopPlayback(true);
         FormClosed += (_, _) => Cleanup();
     }
 
     private void BuildLayout()
     {
+        var host = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Back
+        };
+
+        var content = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Back
+        };
+        _speakerPage = new Panel { Dock = DockStyle.Fill, BackColor = Back };
+        _microphonePage = new Panel { Dock = DockStyle.Fill, BackColor = Back, Visible = false };
+        content.Controls.Add(_speakerPage);
+        content.Controls.Add(_microphonePage);
+
+        var tabs = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 48,
+            Padding = new Padding(18, 7, 0, 5),
+            Margin = Padding.Empty,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Back
+        };
+
+        _speakersTabButton = MakeAudioButton("Динамики", 112);
+        _microphoneTabButton = MakeAudioButton("Микрофон", 112);
+        _speakersTabButton.Click += (_, _) => SwitchAudioPage(true);
+        _microphoneTabButton.Click += (_, _) => SwitchAudioPage(false);
+        tabs.Controls.Add(_speakersTabButton);
+        tabs.Controls.Add(_microphoneTabButton);
+
+        host.Controls.Add(content);
+        host.Controls.Add(tabs);
+        Controls.Add(host);
+
+        BuildSpeakerPage(_speakerPage);
+        BuildMicrophoneTab(_microphonePage);
+        SwitchAudioPage(true);
+    }
+
+    private void BuildSpeakerPage(Panel page)
+    {
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(22),
+            Padding = new Padding(18, 8, 18, 14),
             ColumnCount = 1,
             RowCount = 5,
             BackColor = Back
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
-        var tabs = new TabControl
-        {
-            Dock = DockStyle.Fill,
-            BackColor = Back,
-            ForeColor = TextColor,
-            DrawMode = TabDrawMode.OwnerDrawFixed,
-            ItemSize = new Size(110, 34),
-            SizeMode = TabSizeMode.Fixed
-        };
-        tabs.DrawItem += (_, e) =>
-        {
-            var page = tabs.TabPages[e.Index];
-            using var brush = new SolidBrush(e.Index == tabs.SelectedIndex ? Panel : Back);
-            e.Graphics.FillRectangle(brush, e.Bounds);
-            TextRenderer.DrawText(e.Graphics, page.Text, Font, e.Bounds, TextColor,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        };
-        var speakersPage = new TabPage("Динамики") { BackColor = Back };
-        var microphonePage = new TabPage("Микрофон") { BackColor = Back };
-        speakersPage.Controls.Add(root);
-        tabs.TabPages.Add(speakersPage);
-        tabs.TabPages.Add(microphonePage);
-        Controls.Add(tabs);
-        BuildMicrophoneTab(microphonePage);
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        page.Controls.Add(root);
 
         root.Controls.Add(new Label
         {
             Text = "Проверка подключённых динамиков",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI Semibold", 17),
+            Font = new Font("Segoe UI Semibold", 16),
             ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
@@ -108,21 +134,23 @@ public sealed class SoundTestForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
-            BackColor = Back
+            RowCount = 1,
+            BackColor = Back,
+            Margin = Padding.Empty
         };
-        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         deviceRow.Controls.Add(MakeLabel("Устройство вывода"), 0, 0);
+
         _devices.Dock = DockStyle.Fill;
-        _devices.DropDownStyle = ComboBoxStyle.DropDownList;
-        _devices.BackColor = Panel;
-        _devices.ForeColor = TextColor;
+        AppTheme.StyleComboBox(_devices);
         _devices.SelectedIndexChanged += (_, _) => BuildChannelButtons();
         deviceRow.Controls.Add(_devices, 1, 0);
         root.Controls.Add(deviceRow, 0, 1);
 
         _details.Dock = DockStyle.Fill;
         _details.ForeColor = Muted;
+        _details.Font = new Font("Segoe UI", 8.75f);
         _details.TextAlign = ContentAlignment.MiddleLeft;
         root.Controls.Add(_details, 0, 2);
 
@@ -130,46 +158,68 @@ public sealed class SoundTestForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = Panel,
-            Padding = new Padding(16),
+            Padding = new Padding(10),
+            Margin = new Padding(0, 2, 0, 2),
             AutoScroll = true
         };
         AppTheme.ApplyDarkScrollBars(channelCard);
+
         var channelTitle = new Label
         {
-            Text = "Нажмите на канал, чтобы проверить соответствующий динамик",
+            Text = "Выберите динамик для короткого тестового сигнала",
             Dock = DockStyle.Top,
-            Height = 34,
+            Height = 30,
             ForeColor = TextColor,
-            Font = new Font("Segoe UI Semibold", 10)
+            Font = new Font("Segoe UI Semibold", 9.25f),
+            TextAlign = ContentAlignment.MiddleLeft
         };
+
         _channels.Dock = DockStyle.Fill;
         _channels.BackColor = Panel;
-        _channels.Padding = new Padding(8);
+        _channels.Padding = new Padding(3, 5, 3, 3);
         _channels.Margin = Padding.Empty;
-        _channels.GrowStyle = TableLayoutPanelGrowStyle.FixedSize;
+        _channels.AutoScroll = true;
+        _channels.WrapContents = true;
+        _channels.FlowDirection = FlowDirection.LeftToRight;
+        AppTheme.ApplyDarkScrollBars(_channels);
+
         channelCard.Controls.Add(_channels);
         channelCard.Controls.Add(channelTitle);
         root.Controls.Add(channelCard, 0, 3);
 
-        var footer = new Panel { Dock = DockStyle.Fill, BackColor = Back };
+        var footer = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Back
+        };
         _status.Dock = DockStyle.Fill;
         _status.ForeColor = Muted;
+        _status.Font = new Font("Segoe UI", 8.75f);
         _status.TextAlign = ContentAlignment.MiddleLeft;
-        var stop = new Button
-        {
-            Text = "Остановить звук",
-            Dock = DockStyle.Right,
-            Width = 150,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Panel,
-            ForeColor = TextColor,
-            Cursor = Cursors.Hand
-        };
-        AppTheme.StyleButton(stop);
-        stop.Click += (_, _) => StopPlayback();
+
+        var stop = MakeAudioButton("Стоп", 82);
+        stop.Dock = DockStyle.Right;
+        stop.Height = 34;
+        stop.Margin = new Padding(8, 3, 0, 3);
+        stop.Click += (_, _) => StopPlayback(true);
+
         footer.Controls.Add(_status);
         footer.Controls.Add(stop);
         root.Controls.Add(footer, 0, 4);
+    }
+
+    private void SwitchAudioPage(bool showSpeakers)
+    {
+        if (_speakerPage == null || _microphonePage == null) return;
+        _speakerPage.Visible = showSpeakers;
+        _microphonePage.Visible = !showSpeakers;
+        if (showSpeakers) _speakerPage.BringToFront();
+        else _microphonePage.BringToFront();
+
+        if (_speakersTabButton != null)
+            _speakersTabButton.BackColor = showSpeakers ? AppTheme.ButtonActive : AppTheme.ButtonFace;
+        if (_microphoneTabButton != null)
+            _microphoneTabButton.BackColor = showSpeakers ? AppTheme.ButtonFace : AppTheme.ButtonActive;
     }
 
     private void LoadDevices()
@@ -198,8 +248,6 @@ public sealed class SoundTestForm : Form
     {
         StopPlayback();
         _channels.Controls.Clear();
-        _channels.ColumnStyles.Clear();
-        _channels.RowStyles.Clear();
 
         if (_devices.SelectedIndex < 0 || _devices.SelectedIndex >= _endpoints.Count)
             return;
@@ -211,63 +259,52 @@ public sealed class SoundTestForm : Form
             _sampleRate = format.SampleRate > 0 ? format.SampleRate : 48000;
             _details.Text = $"Каналов, предоставленных Windows: {_channelCount} · Частота микширования: {_sampleRate} Гц";
 
-            int columns = Math.Min(_channelCount, 4);
-            int rows = (int)Math.Ceiling((double)_channelCount / columns);
-            _channels.ColumnCount = columns;
-            _channels.RowCount = rows;
-            for (int c = 0; c < columns; c++)
-                _channels.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / columns));
-            for (int r = 0; r < rows; r++)
-                _channels.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
-
             var names = GetChannelNames(_channelCount);
-            int lastRowCount = _channelCount - (rows - 1) * columns;
-            int lastRowOffset = (columns - lastRowCount) / 2;
-
             for (int i = 0; i < _channelCount; i++)
             {
                 int channel = i;
-                int row = i / columns;
-                int column = i % columns;
-                if (row == rows - 1) column += lastRowOffset;
-
                 var button = new Button
                 {
-                    Text = "",
+                    Text = string.Empty,
                     AccessibleName = names[channel],
-                    Size = new Size(156, 142),
-                    Anchor = AnchorStyles.None,
-                    Margin = new Padding(8),
+                    Size = new Size(146, 126),
+                    Margin = new Padding(7),
                     FlatStyle = FlatStyle.Flat,
                     BackColor = Panel,
                     ForeColor = TextColor,
                     Cursor = Cursors.Hand,
-                    TabStop = false
+                    TabStop = false,
+                    UseVisualStyleBackColor = false
                 };
+
                 AppTheme.StyleButton(button);
                 button.BackColor = Panel;
-                button.FlatAppearance.BorderSize = 0;
-                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(38, 53, 72);
-                button.FlatAppearance.MouseDownBackColor = Color.FromArgb(37, 99, 235);
                 button.Paint += (_, e) =>
                 {
                     var bounds = button.ClientRectangle;
-                    using var speakerFont = new Font("Segoe MDL2 Assets", 44, FontStyle.Regular, GraphicsUnit.Point);
-                    using var labelFont = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
-                    using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                    using var speakerFont = new Font("Segoe MDL2 Assets", 30, FontStyle.Regular, GraphicsUnit.Point);
+                    using var labelFont = new Font("Segoe UI Semibold", 9.25f, FontStyle.Regular, GraphicsUnit.Point);
+                    using var format = new StringFormat
+                    {
+                        Alignment = StringAlignment.Center,
+                        LineAlignment = StringAlignment.Center,
+                        Trimming = StringTrimming.EllipsisCharacter,
+                        FormatFlags = StringFormatFlags.LineLimit
+                    };
                     using var speakerBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
                     using var labelBrush = new SolidBrush(TextColor);
+
                     e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
                     e.Graphics.DrawString("\uE767", speakerFont, speakerBrush,
-                        new RectangleF(0, 10, bounds.Width, 76), format);
+                        new RectangleF(4, 8, bounds.Width - 8, 48), format);
                     e.Graphics.DrawString(names[channel], labelFont, labelBrush,
-                        new RectangleF(5, 91, bounds.Width - 10, 34), format);
+                        new RectangleF(7, 67, bounds.Width - 14, 48), format);
                 };
                 button.Click += (_, _) => PlayChannel(channel, names[channel]);
-                _channels.Controls.Add(button, column, row);
+                _channels.Controls.Add(button);
             }
 
-            _status.Text = "Нажмите на значок нужного динамика. Перед тестом установите комфортную громкость Windows.";
+            _status.Text = "Нажмите на нужный динамик. Перед тестом установите комфортную громкость Windows.";
         }
         catch (Exception ex)
         {
@@ -316,30 +353,32 @@ public sealed class SoundTestForm : Form
         }
     }
 
-    private void StopPlayback()
+    private void StopPlayback(bool showStatus = false)
     {
         _stopTimer.Stop();
         try { _output?.Stop(); } catch { }
         _output?.Dispose();
         _output = null;
+        if (showStatus && !IsDisposed)
+            _status.Text = "Воспроизведение остановлено. Выберите следующий канал.";
     }
 
-    private void BuildMicrophoneTab(TabPage page)
+    private void BuildMicrophoneTab(Panel page)
     {
         var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(22),
+            Padding = new Padding(18, 8, 18, 14),
             ColumnCount = 1,
             RowCount = 7,
             BackColor = Back
         };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         page.Controls.Add(layout);
 
@@ -347,7 +386,7 @@ public sealed class SoundTestForm : Form
         {
             Text = "Проверка входящего звука",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI Semibold", 17),
+            Font = new Font("Segoe UI Semibold", 16),
             ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
@@ -356,45 +395,62 @@ public sealed class SoundTestForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
-            BackColor = Back
+            BackColor = Back,
+            Margin = Padding.Empty
         };
-        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         deviceRow.Controls.Add(MakeLabel("Устройство ввода"), 0, 0);
         _captureDevices.Dock = DockStyle.Fill;
-        _captureDevices.DropDownStyle = ComboBoxStyle.DropDownList;
-        _captureDevices.BackColor = Panel;
-        _captureDevices.ForeColor = TextColor;
+        AppTheme.StyleComboBox(_captureDevices);
         deviceRow.Controls.Add(_captureDevices, 1, 0);
         layout.Controls.Add(deviceRow, 0, 1);
 
         _micStatus.Dock = DockStyle.Fill;
         _micStatus.ForeColor = Muted;
+        _micStatus.Font = new Font("Segoe UI", 9);
         _micStatus.TextAlign = ContentAlignment.MiddleLeft;
         _micStatus.Text = "Готово к проверке. Выберите микрофон и нажмите «Начать».";
         layout.Controls.Add(_micStatus, 0, 2);
 
         _micLevelText.Dock = DockStyle.Fill;
         _micLevelText.ForeColor = TextColor;
+        _micLevelText.Font = new Font("Segoe UI Semibold", 9);
         _micLevelText.Text = "Уровень сигнала: 0%";
         _micLevelText.TextAlign = ContentAlignment.MiddleLeft;
         layout.Controls.Add(_micLevelText, 0, 3);
 
         _micLevel.Dock = DockStyle.Fill;
-        _micLevel.Style = ProgressBarStyle.Continuous;
+        _micLevel.BackColor = Panel;
+        _micLevel.Margin = new Padding(0, 2, 0, 2);
+        _micLevel.Paint += (_, e) =>
+        {
+            e.Graphics.Clear(Back);
+            var track = new Rectangle(0, 3, Math.Max(1, _micLevel.Width - 1), Math.Max(8, _micLevel.Height - 7));
+            using var trackBrush = new SolidBrush(Panel);
+            e.Graphics.FillRectangle(trackBrush, track);
+            int fillWidth = (int)((track.Width - 2) * (_micLevelPercent / 100d));
+            if (fillWidth > 0)
+            {
+                var fill = new Rectangle(track.X + 1, track.Y + 1, fillWidth, track.Height - 2);
+                using var fillBrush = new SolidBrush(Color.FromArgb(57, 155, 112));
+                e.Graphics.FillRectangle(fillBrush, fill);
+            }
+            using var borderPen = new Pen(AppTheme.ButtonBorder);
+            e.Graphics.DrawRectangle(borderPen, track);
+        };
         layout.Controls.Add(_micLevel, 0, 4);
 
         var buttons = new FlowLayoutPanel
         {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            WrapContents = false,
+            Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
             BackColor = Back,
-            Padding = new Padding(0, 8, 0, 0)
+            Padding = new Padding(0, 4, 0, 0)
         };
-        _micStart = MakeAudioButton("Начать проверку");
-        _micStop = MakeAudioButton("Остановить");
+        _micStart = MakeAudioButton("Начать проверку", 142);
+        _micStop = MakeAudioButton("Остановить", 112);
         _micStart.Click += (_, _) => StartMicrophoneCapture();
         _micStop.Click += (_, _) => StopMicrophoneCapture();
         _micStop.Enabled = false;
@@ -404,25 +460,32 @@ public sealed class SoundTestForm : Form
 
         var note = new Label
         {
-            Text = "Звук анализируется в реальном времени. Файл не сохраняется.",
+            Text = "Уровень анализируется в реальном времени. Звук не записывается и не сохраняется.",
             Dock = DockStyle.Fill,
             ForeColor = Muted,
+            Font = new Font("Segoe UI", 8.5f),
             TextAlign = ContentAlignment.MiddleLeft
         };
         layout.Controls.Add(note, 0, 6);
     }
 
-    private static Button MakeAudioButton(string caption)
+    private static Button MakeAudioButton(string caption, int width = 142)
     {
         var button = new Button
         {
             Text = caption,
-            Size = new Size(150, 40),
-            Margin = new Padding(0, 4, 10, 0),
+            Size = new Size(width, 34),
+            Margin = new Padding(0, 2, 8, 2),
             TabStop = false
         };
         AppTheme.StyleButton(button);
         return button;
+    }
+
+    private void UpdateMicrophoneMeter(int percent)
+    {
+        _micLevelPercent = Math.Clamp(percent, 0, 100);
+        if (!_micLevel.IsDisposed) _micLevel.Invalidate();
     }
 
     private void LoadCaptureDevices()
@@ -572,7 +635,7 @@ public sealed class SoundTestForm : Form
             {
                 if (!IsDisposed && ReferenceEquals(_capture, capture))
                 {
-                    _micLevel.Value = percent;
+                    UpdateMicrophoneMeter(percent);
                     _micLevelText.Text = $"Уровень сигнала: {percent}%";
                 }
             });
@@ -605,7 +668,7 @@ public sealed class SoundTestForm : Form
 
         if (!IsDisposed)
         {
-            _micLevel.Value = 0;
+            UpdateMicrophoneMeter(0);
             _micLevelText.Text = "Уровень сигнала: 0%";
             if (_micStart != null) _micStart.Enabled = !_captureStopping;
             if (_micStop != null) _micStop.Enabled = false;
