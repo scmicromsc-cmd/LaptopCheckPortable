@@ -42,7 +42,9 @@ public sealed class SoundTestForm : Form
         ForeColor = TextColor;
         Font = new Font("Segoe UI", 9.5f);
 
+        AppTheme.ApplyWindowChrome(this);
         BuildLayout();
+        AppTheme.ApplyDarkScrollBars(_channels);
         LoadDevices();
         LoadCaptureDevices();
         _stopTimer.Tick += (_, _) => StopPlayback();
