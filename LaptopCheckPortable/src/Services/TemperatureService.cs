@@ -27,7 +27,7 @@ public sealed class TemperatureService : IDisposable
 
             return string.Join(" · ", new[]
             {
-                $"Обнаружено устройств: {_computer.Hardware.Length}",
+                $"Обнаружено устройств: {_computer.Hardware.Count}",
                 string.IsNullOrWhiteSpace(_lastReadError) ? "" : "Ошибка чтения: " + _lastReadError
             }.Where(x => !string.IsNullOrWhiteSpace(x)));
         }
