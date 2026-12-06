@@ -23,5 +23,25 @@ internal static class AppTheme
         button.FlatAppearance.BorderColor = ButtonBorder;
         button.FlatAppearance.MouseOverBackColor = ButtonHover;
         button.FlatAppearance.MouseDownBackColor = ButtonPressed;
+        ApplyRoundedRegion(button);
+        button.Resize += (_, _) => ApplyRoundedRegion(button);
+    }
+
+    private static void ApplyRoundedRegion(Button button)
+    {
+        if (button.Width < 4 || button.Height < 4) return;
+
+        const int radius = 10;
+        int diameter = radius * 2;
+        using var path = new System.Drawing.Drawing2D.GraphicsPath();
+        path.AddArc(0, 0, diameter, diameter, 180, 90);
+        path.AddArc(button.Width - diameter - 1, 0, diameter, diameter, 270, 90);
+        path.AddArc(button.Width - diameter - 1, button.Height - diameter - 1, diameter, diameter, 0, 90);
+        path.AddArc(0, button.Height - diameter - 1, diameter, diameter, 90, 90);
+        path.CloseFigure();
+
+        var oldRegion = button.Region;
+        button.Region = new Region(path);
+        oldRegion?.Dispose();
     }
 }
