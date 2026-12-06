@@ -91,7 +91,6 @@ public sealed class MicrophoneTestForm : Form
             Text = caption,
             Size = new Size(160, 38),
             FlatStyle = FlatStyle.Flat,
-            BackColor = Panel,
             ForeColor = TextColor,
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 5, 10, 0)
