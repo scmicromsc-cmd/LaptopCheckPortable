@@ -418,6 +418,7 @@ public sealed class MainForm : Form
             table.Controls.Add(value, 1, i + 1);
         }
 
+        AppTheme.ApplyDarkScrollBars(panel);
         panel.Controls.Add(table);
         return panel;
     }
