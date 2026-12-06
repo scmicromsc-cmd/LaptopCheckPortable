@@ -89,7 +89,7 @@ public sealed class MicrophoneTestForm : Form
     {
         var b = new Button
         {
-            TextColor = caption,
+            Text = caption,
             Size = new Size(160, 38),
             FlatStyle = FlatStyle.Flat,
             BackColor = Panel,
