@@ -7,18 +7,18 @@ public sealed class CameraTestForm : Form
 {
     private static readonly Color Back = Color.FromArgb(17, 24, 39);
     private static readonly Color Panel = Color.FromArgb(27, 36, 51);
-    private static readonly Color UiText = Color.FromArgb(235, 241, 249);
+    private static readonly Color TextColor = Color.FromArgb(235, 241, 249);
     private static readonly Color Muted = Color.FromArgb(153, 167, 187);
     private readonly ListBox _cameras = new();
 
     public CameraTestForm()
     {
-        UiText = "LaptopCheck — проверка камеры";
+        Text = "LaptopCheck — проверка камеры";
         Size = new Size(640, 430);
         MinimumSize = new Size(540, 340);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
-        ForeColor = UiText;
+        ForeColor = TextColor;
         Font = new Font("Segoe UI", 9.5f);
         BuildLayout();
         DetectCameras();
@@ -42,16 +42,16 @@ public sealed class CameraTestForm : Form
 
         root.Controls.Add(new Label
         {
-            UiText = "Обнаружение камер",
+            Text = "Обнаружение камер",
             Dock = DockStyle.Fill,
             Font = new Font("Segoe UI Semibold", 17),
-            ForeColor = UiText,
+            ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
 
         root.Controls.Add(new Label
         {
-            UiText = "Список устройств, зарегистрированных в Windows:",
+            Text = "Список устройств, зарегистрированных в Windows:",
             Dock = DockStyle.Fill,
             ForeColor = Muted,
             TextAlign = ContentAlignment.MiddleLeft
@@ -59,7 +59,7 @@ public sealed class CameraTestForm : Form
 
         _cameras.Dock = DockStyle.Fill;
         _cameras.BackColor = Panel;
-        _cameras.ForeColor = UiText;
+        _cameras.ForeColor = TextColor;
         root.Controls.Add(_cameras, 0, 2);
 
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Back };
@@ -76,11 +76,11 @@ public sealed class CameraTestForm : Form
     {
         var b = new Button
         {
-            UiText = caption,
+            TextColor = caption,
             Size = new Size(190, 36),
             FlatStyle = FlatStyle.Flat,
             BackColor = Panel,
-            ForeColor = UiText,
+            ForeColor = TextColor,
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 5, 10, 0)
         };
