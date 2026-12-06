@@ -194,7 +194,8 @@ public sealed class MainForm : Form
             ColumnCount = 3,
             RowCount = 3,
             BackColor = PanelColor,
-            Padding = new Padding(2, 0, 2, 0)
+            Padding = new Padding(2, 0, 2, 0),
+            Margin = Padding.Empty
         };
 
         for (int i = 0; i < 3; i++)
