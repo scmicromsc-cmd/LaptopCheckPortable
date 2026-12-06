@@ -14,7 +14,7 @@ public sealed class SoundTestForm : Form
 
     private readonly MMDeviceEnumerator _enumerator = new();
     private readonly ComboBox _devices = new();
-    private readonly FlowLayoutPanel _channels = new();
+    private readonly TableLayoutPanel _channels = new();
     private readonly Label _status = new();
     private readonly Label _details = new();
     private readonly System.Windows.Forms.Timer _stopTimer = new() { Interval = 1600 };
@@ -25,7 +25,7 @@ public sealed class SoundTestForm : Form
 
     public SoundTestForm()
     {
-        Text = "LaptopCheck — проверка динамиков";
+        Text = "Проверка динамиков";
         Size = new Size(760, 560);
         MinimumSize = new Size(620, 440);
         StartPosition = FormStartPosition.CenterParent;
@@ -102,12 +102,11 @@ public sealed class SoundTestForm : Form
             ForeColor = TextColor,
             Font = new Font("Segoe UI Semibold", 10)
         };
-        _channels.Dock = DockStyle.Top;
-        _channels.AutoSize = true;
-        _channels.WrapContents = true;
-        _channels.FlowDirection = FlowDirection.LeftToRight;
+        _channels.Dock = DockStyle.Fill;
         _channels.BackColor = Panel;
-        _channels.Padding = new Padding(0, 8, 0, 0);
+        _channels.Padding = new Padding(8);
+        _channels.Margin = Padding.Empty;
+        _channels.GrowStyle = TableLayoutPanelGrowStyle.FixedSize;
         channelCard.Controls.Add(_channels);
         channelCard.Controls.Add(channelTitle);
         root.Controls.Add(channelCard, 0, 3);
@@ -159,6 +158,8 @@ public sealed class SoundTestForm : Form
     {
         StopPlayback();
         _channels.Controls.Clear();
+        _channels.ColumnStyles.Clear();
+        _channels.RowStyles.Clear();
 
         if (_devices.SelectedIndex < 0 || _devices.SelectedIndex >= _endpoints.Count)
             return;
@@ -170,27 +171,59 @@ public sealed class SoundTestForm : Form
             _sampleRate = format.SampleRate > 0 ? format.SampleRate : 48000;
             _details.Text = $"Каналов, предоставленных Windows: {_channelCount} · Частота микширования: {_sampleRate} Гц";
 
+            int columns = Math.Min(_channelCount, 4);
+            int rows = (int)Math.Ceiling((double)_channelCount / columns);
+            _channels.ColumnCount = columns;
+            _channels.RowCount = rows;
+            for (int c = 0; c < columns; c++)
+                _channels.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / columns));
+            for (int r = 0; r < rows; r++)
+                _channels.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
+
             var names = GetChannelNames(_channelCount);
+            int lastRowCount = _channelCount - (rows - 1) * columns;
+            int lastRowOffset = (columns - lastRowCount) / 2;
+
             for (int i = 0; i < _channelCount; i++)
             {
                 int channel = i;
+                int row = i / columns;
+                int column = i % columns;
+                if (row == rows - 1) column += lastRowOffset;
+
                 var button = new Button
                 {
-                    Text = names[i] + Environment.NewLine + "Проверить",
-                    Size = new Size(158, 76),
-                    Margin = new Padding(6),
+                    Text = "",
+                    AccessibleName = names[channel],
+                    Size = new Size(132, 124),
+                    Anchor = AnchorStyles.None,
+                    Margin = new Padding(8),
                     FlatStyle = FlatStyle.Flat,
                     BackColor = Color.FromArgb(35, 47, 65),
                     ForeColor = TextColor,
-                    Font = new Font("Segoe UI Semibold", 9),
-                    Cursor = Cursors.Hand
+                    Cursor = Cursors.Hand,
+                    TabStop = false
                 };
                 AppTheme.StyleButton(button);
+                button.Paint += (_, e) =>
+                {
+                    var bounds = button.ClientRectangle;
+                    using var speakerFont = new Font("Segoe MDL2 Assets", 34, FontStyle.Regular, GraphicsUnit.Point);
+                    using var labelFont = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
+                    using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                    using var speakerBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
+                    using var labelBrush = new SolidBrush(TextColor);
+                    e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                    e.Graphics.DrawString("\\uE767", speakerFont, speakerBrush,
+                        new RectangleF(0, 15, bounds.Width, 58), format);
+                    e.Graphics.DrawString(names[channel], labelFont, labelBrush,
+                        new RectangleF(5, 78, bounds.Width - 10, 32), format);
+                };
                 button.Click += (_, _) => PlayChannel(channel, names[channel]);
-                _channels.Controls.Add(button);
+                _channels.Controls.Add(button, column, row);
             }
 
-            _status.Text = "Выберите динамик. Перед тестом установите комфортную громкость Windows.";
+            _status.Text = "Нажмите на значок нужного динамика. Перед тестом установите комфортную громкость Windows.";
         }
         catch (Exception ex)
         {
