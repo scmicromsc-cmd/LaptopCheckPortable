@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace LaptopCheck;
 
 public sealed class KeyboardTestForm : Form
@@ -46,8 +48,19 @@ public sealed class KeyboardTestForm : Form
         BuildLayout();
         KeyDown += HandleKeyDown;
         KeyUp += HandleKeyUp;
-        Deactivate += (_, _) => { _pressed.Clear(); UpdateKeyColors(); };
-        Shown += (_, _) => Focus();
+        Activated += (_, _) => InstallKeyboardHook();
+        Deactivate += (_, _) =>
+        {
+            UninstallKeyboardHook();
+            _pressed.Clear();
+            UpdateKeyColors();
+        };
+        Shown += (_, _) =>
+        {
+            Focus();
+            InstallKeyboardHook();
+        };
+        FormClosed += (_, _) => UninstallKeyboardHook();
     }
 
     private void BuildLayout()
@@ -244,6 +257,10 @@ public sealed class KeyboardTestForm : Form
         {
             ("Delete", Keys.Delete, 58), ("End", Keys.End, 58), ("Page Down", Keys.PageDown, 58)
         });
+        AddKeyRow(nav, new (string, Keys, int)[]
+        {
+            ("", Keys.None, 58), ("", Keys.None, 58), ("", Keys.None, 58)
+        });
         AddKeyRow(nav, new (string, Keys, int)[] { ("", Keys.None, 58), ("↑", Keys.Up, 58), ("", Keys.None, 58) });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
@@ -391,20 +408,130 @@ public sealed class KeyboardTestForm : Form
 
     private void HandleKeyDown(object? sender, KeyEventArgs e)
     {
-        var key = NormalizeKey(e.KeyCode);
-        _last.Text = $"Нажата клавиша: {KeyName(e)}";
-        _seen.Add(key);
-        _pressed.Add(key);
-        _count.Text = $"Проверено клавиш: {_seen.Count}";
-        UpdateKeyColors();
+        RegisterKeyDown(e.KeyCode, KeyName(e));
         e.SuppressKeyPress = true;
     }
 
     private void HandleKeyUp(object? sender, KeyEventArgs e)
     {
-        _pressed.Remove(NormalizeKey(e.KeyCode));
+        RegisterKeyUp(e.KeyCode);
+    }
+
+    private void RegisterKeyDown(Keys keyCode, string displayName)
+    {
+        var key = NormalizeKey(keyCode);
+        _last.Text = $"Нажата клавиша: {displayName}";
+        _seen.Add(key);
+        _pressed.Add(key);
+        _count.Text = $"Проверено клавиш: {_seen.Count}";
         UpdateKeyColors();
     }
+
+    private void RegisterKeyUp(Keys keyCode)
+    {
+        _pressed.Remove(NormalizeKey(keyCode));
+        UpdateKeyColors();
+    }
+
+    private void InstallKeyboardHook()
+    {
+        if (_keyboardHook != IntPtr.Zero || IsDisposed) return;
+        _keyboardHookCallback ??= KeyboardHookCallback;
+        _keyboardHook = SetWindowsHookEx(WhKeyboardLl, _keyboardHookCallback, GetModuleHandle(null), 0);
+        if (_keyboardHook == IntPtr.Zero)
+            _last.Text = "Не удалось перехватить Win/PrtSc — проверьте запуск приложения.";
+    }
+
+    private void UninstallKeyboardHook()
+    {
+        if (_keyboardHook == IntPtr.Zero) return;
+        UnhookWindowsHookEx(_keyboardHook);
+        _keyboardHook = IntPtr.Zero;
+    }
+
+    private IntPtr KeyboardHookCallback(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code >= 0)
+        {
+            int message = wParam.ToInt32();
+            var data = Marshal.PtrToStructure<KeyboardHookData>(lParam);
+            Keys? key = data.VirtualKey switch
+            {
+                VkLWin => Keys.LWin,
+                VkRWin => Keys.RWin,
+                VkSnapshot => Keys.PrintScreen,
+                _ => null
+            };
+
+            if (key.HasValue &&
+                message is WmKeyDown or WmSysKeyDown or WmKeyUp or WmSysKeyUp)
+            {
+                bool isDown = message is WmKeyDown or WmSysKeyDown;
+                if (!IsDisposed && IsHandleCreated)
+                {
+                    try
+                    {
+                        BeginInvoke(() =>
+                        {
+                            if (isDown)
+                            {
+                                string name = key.Value is Keys.LWin or Keys.RWin ? "Win" : "PrtSc";
+                                RegisterKeyDown(key.Value, name);
+                            }
+                            else
+                            {
+                                RegisterKeyUp(key.Value);
+                            }
+                        });
+                    }
+                    catch { }
+                }
+
+                // В тестовом окне Win не открывает меню «Пуск», PrtSc фиксируется как клавиша.
+                return (IntPtr)1;
+            }
+        }
+
+        return CallNextHookEx(_keyboardHook, code, wParam, lParam);
+    }
+
+    private const int WhKeyboardLl = 13;
+    private const int WmKeyDown = 0x0100;
+    private const int WmKeyUp = 0x0101;
+    private const int WmSysKeyDown = 0x0104;
+    private const int WmSysKeyUp = 0x0105;
+    private const uint VkSnapshot = 0x2C;
+    private const uint VkLWin = 0x5B;
+    private const uint VkRWin = 0x5C;
+
+    private IntPtr _keyboardHook = IntPtr.Zero;
+    private LowLevelKeyboardProc? _keyboardHookCallback;
+
+    private delegate IntPtr LowLevelKeyboardProc(int code, IntPtr wParam, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KeyboardHookData
+    {
+        public uint VirtualKey;
+        public uint ScanCode;
+        public uint Flags;
+        public uint Time;
+        public IntPtr ExtraInfo;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr SetWindowsHookEx(
+        int hookId, LowLevelKeyboardProc callback, IntPtr moduleHandle, uint threadId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnhookWindowsHookEx(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    private static extern IntPtr GetModuleHandle(string? moduleName);
 
     private void UpdateKeyColors()
     {
@@ -422,6 +549,7 @@ public sealed class KeyboardTestForm : Form
         Keys.LShiftKey or Keys.RShiftKey => Keys.ShiftKey,
         Keys.LControlKey or Keys.RControlKey => Keys.ControlKey,
         Keys.LMenu or Keys.RMenu => Keys.Menu,
+        Keys.RWin => Keys.LWin,
         _ => key
     };
 
