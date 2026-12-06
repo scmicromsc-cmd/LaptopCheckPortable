@@ -45,6 +45,7 @@ public sealed class KeyboardTestForm : Form
         Font = new Font("Segoe UI", 9);
         KeyPreview = true;
 
+        AppTheme.ApplyWindowChrome(this);
         BuildLayout();
         KeyDown += HandleKeyDown;
         KeyUp += HandleKeyUp;
