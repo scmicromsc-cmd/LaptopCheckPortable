@@ -3,11 +3,11 @@ namespace LaptopCheck;
 public sealed class KeyboardTestForm : Form
 {
     private static readonly Color BackgroundColor = Color.FromArgb(18, 24, 35);
-    private static readonly Color PanelColor = Color.FromArgb(27, 36, 50);
-    private static readonly Color KeyColor = Color.FromArgb(43, 54, 70);
-    private static readonly Color KeyBorderColor = Color.FromArgb(67, 82, 103);
-    private static readonly Color TextColor = Color.FromArgb(226, 232, 240);
-    private static readonly Color MutedColor = Color.FromArgb(148, 163, 184);
+    private static readonly Color ChassisColor = Color.FromArgb(30, 42, 59);
+    private static readonly Color KeyColor = Color.FromArgb(49, 64, 84);
+    private static readonly Color KeyBorderColor = Color.FromArgb(103, 123, 148);
+    private static readonly Color TextColor = Color.FromArgb(235, 241, 249);
+    private static readonly Color MutedColor = Color.FromArgb(153, 167, 187);
     private static readonly Color PressedColor = Color.FromArgb(37, 99, 235);
     private static readonly Color TestedColor = Color.FromArgb(22, 163, 74);
 
@@ -35,8 +35,8 @@ public sealed class KeyboardTestForm : Form
     public KeyboardTestForm()
     {
         Text = "LaptopCheck — проверка клавиатуры";
-        Size = new Size(1320, 650);
-        MinimumSize = new Size(1050, 560);
+        Size = new Size(1320, 680);
+        MinimumSize = new Size(1080, 590);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = BackgroundColor;
         ForeColor = TextColor;
@@ -55,12 +55,12 @@ public sealed class KeyboardTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(18),
+            Padding = new Padding(22),
             ColumnCount = 1,
             RowCount = 3,
             BackColor = BackgroundColor
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         Controls.Add(root);
@@ -70,7 +70,7 @@ public sealed class KeyboardTestForm : Form
         var keyboardHost = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = PanelColor,
+            BackColor = ChassisColor,
             Padding = new Padding(12),
             AutoScroll = true
         };
@@ -85,7 +85,7 @@ public sealed class KeyboardTestForm : Form
             WrapContents = false,
             FlowDirection = FlowDirection.LeftToRight,
             BackColor = BackgroundColor,
-            Padding = new Padding(0, 10, 0, 0)
+            Padding = new Padding(0, 12, 0, 0)
         };
         legend.Controls.Add(CreateLegendItem(KeyColor, "Не проверена"));
         legend.Controls.Add(CreateLegendItem(PressedColor, "Нажата"));
@@ -93,20 +93,17 @@ public sealed class KeyboardTestForm : Form
 
         _count.Dock = DockStyle.Right;
         _count.TextAlign = ContentAlignment.MiddleRight;
-        _count.Padding = new Padding(0, 12, 4, 0);
+        _count.Padding = new Padding(0, 14, 12, 0);
 
         var clear = new Button
         {
             Text = "Сбросить проверку",
             Dock = DockStyle.Right,
-            Width = 150,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = PanelColor,
-            ForeColor = TextColor,
-            Cursor = Cursors.Hand,
+            Width = 158,
+            Height = 36,
             TabStop = false
         };
-        clear.FlatAppearance.BorderColor = KeyBorderColor;
+        AppTheme.StyleButton(clear);
         clear.Click += (_, _) =>
         {
             _seen.Clear();
@@ -151,92 +148,147 @@ public sealed class KeyboardTestForm : Form
 
     private void BuildKeyboard(Control host)
     {
-        var functionRows = new[]
-        {
-            new (string, Keys, int)[] { ("Esc", Keys.Escape, 48), ("F1", Keys.F1, 42), ("F2", Keys.F2, 42), ("F3", Keys.F3, 42), ("F4", Keys.F4, 42), ("F5", Keys.F5, 42), ("F6", Keys.F6, 42), ("F7", Keys.F7, 42), ("F8", Keys.F8, 42), ("F9", Keys.F9, 42), ("F10", Keys.F10, 42), ("F11", Keys.F11, 42), ("F12", Keys.F12, 42), ("PrtSc", Keys.PrintScreen, 52), ("ScrLk", Keys.Scroll, 52), ("Pause", Keys.Pause, 52) }
-        };
-        var top = new FlowLayoutPanel
+        var chassis = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
-            WrapContents = false,
-            BackColor = PanelColor,
-            Margin = new Padding(0, 0, 0, 7)
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = ChassisColor,
+            Margin = Padding.Empty,
+            Padding = new Padding(4)
         };
-        AddKeyRow(top, functionRows[0]);
+        chassis.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        chassis.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        var function = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = ChassisColor,
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        AddKeyRow(function, new (string, Keys, int)[]
+        {
+            ("Esc", Keys.Escape, 48), ("F1", Keys.F1, 43), ("F2", Keys.F2, 43),
+            ("F3", Keys.F3, 43), ("F4", Keys.F4, 43), ("F5", Keys.F5, 43),
+            ("F6", Keys.F6, 43), ("F7", Keys.F7, 43), ("F8", Keys.F8, 43),
+            ("F9", Keys.F9, 43), ("F10", Keys.F10, 43), ("F11", Keys.F11, 43),
+            ("F12", Keys.F12, 43), ("PrtSc", Keys.PrintScreen, 54),
+            ("ScrLk", Keys.Scroll, 54), ("Pause", Keys.Pause, 54)
+        });
 
         var body = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 3,
             RowCount = 1,
-            BackColor = PanelColor,
+            BackColor = ChassisColor,
             Margin = Padding.Empty
         };
         body.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         body.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         body.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
-        var main = new FlowLayoutPanel
+        var main = CreateKeySection(new Padding(0, 0, 9, 0));
+        AddKeyRow(main, new (string, Keys, int)[]
         {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = PanelColor,
-            Margin = new Padding(0, 0, 5, 0)
-        };
-        AddKeyRow(main, new (string, Keys, int)[] { ("Ё ~", Keys.Oemtilde, 42), ("1 !", Keys.D1, 42), ("2 @", Keys.D2, 42), ("3 №", Keys.D3, 42), ("4 $", Keys.D4, 42), ("5 %", Keys.D5, 42), ("6 ^", Keys.D6, 42), ("7 &", Keys.D7, 42), ("8 *", Keys.D8, 42), ("9 (", Keys.D9, 42), ("0 )", Keys.D0, 42), ("- _", Keys.OemMinus, 42), ("= +", Keys.Oemplus, 42), ("Backspace", Keys.Back, 88) });
-        AddKeyRow(main, new (string, Keys, int)[] { ("Tab", Keys.Tab, 62), ("Q Й", Keys.Q, 42), ("W Ц", Keys.W, 42), ("E У", Keys.E, 42), ("R К", Keys.R, 42), ("T Е", Keys.T, 42), ("Y Н", Keys.Y, 42), ("U Г", Keys.U, 42), ("I Ш", Keys.I, 42), ("O Щ", Keys.O, 42), ("P З", Keys.P, 42), ("[ Х", Keys.OemOpenBrackets, 42), ("] Ъ", Keys.Oem6, 42), ("Enter", Keys.Enter, 88) });
-        AddKeyRow(main, new (string, Keys, int)[] { ("Caps", Keys.CapsLock, 76), ("A Ф", Keys.A, 42), ("S Ы", Keys.S, 42), ("D В", Keys.D, 42), ("F А", Keys.F, 42), ("G П", Keys.G, 42), ("H Р", Keys.H, 42), ("J О", Keys.J, 42), ("K Л", Keys.K, 42), ("L Д", Keys.L, 42), ("; Ж", Keys.Oem1, 42), ("' Э", Keys.Oem7, 42), ("Enter", Keys.Enter, 72) });
-        AddKeyRow(main, new (string, Keys, int)[] { ("Shift", Keys.ShiftKey, 94), ("Z Я", Keys.Z, 42), ("X Ч", Keys.X, 42), ("C С", Keys.C, 42), ("V М", Keys.V, 42), ("B И", Keys.B, 42), ("N Т", Keys.N, 42), ("M Ь", Keys.M, 42), (", Б", Keys.Oemcomma, 42), (". Ю", Keys.OemPeriod, 42), ("/ ?", Keys.OemQuestion, 42), ("Shift", Keys.ShiftKey, 94) });
-        AddKeyRow(main, new (string, Keys, int)[] { ("Ctrl", Keys.ControlKey, 58), ("Win", Keys.LWin, 48), ("Alt", Keys.Menu, 52), ("Пробел", Keys.Space, 220), ("Alt", Keys.Menu, 52), ("Меню", Keys.Apps, 48), ("Ctrl", Keys.ControlKey, 58) });
+            ("Ё ~", Keys.Oemtilde, 43), ("1 !", Keys.D1, 43), ("2 @", Keys.D2, 43),
+            ("3 №", Keys.D3, 43), ("4 $", Keys.D4, 43), ("5 %", Keys.D5, 43),
+            ("6 ^", Keys.D6, 43), ("7 &", Keys.D7, 43), ("8 *", Keys.D8, 43),
+            ("9 (", Keys.D9, 43), ("0 )", Keys.D0, 43), ("- _", Keys.OemMinus, 43),
+            ("= +", Keys.Oemplus, 43), ("Backspace", Keys.Back, 88)
+        });
+        AddKeyRow(main, new (string, Keys, int)[]
+        {
+            ("Tab", Keys.Tab, 62), ("Q Й", Keys.Q, 43), ("W Ц", Keys.W, 43),
+            ("E У", Keys.E, 43), ("R К", Keys.R, 43), ("T Е", Keys.T, 43),
+            ("Y Н", Keys.Y, 43), ("U Г", Keys.U, 43), ("I Ш", Keys.I, 43),
+            ("O Щ", Keys.O, 43), ("P З", Keys.P, 43), ("[ Х", Keys.OemOpenBrackets, 43),
+            ("] Ъ", Keys.Oem6, 43), ("Enter", Keys.Enter, 88)
+        });
+        AddKeyRow(main, new (string, Keys, int)[]
+        {
+            ("Caps", Keys.CapsLock, 76), ("A Ф", Keys.A, 43), ("S Ы", Keys.S, 43),
+            ("D В", Keys.D, 43), ("F А", Keys.F, 43), ("G П", Keys.G, 43),
+            ("H Р", Keys.H, 43), ("J О", Keys.J, 43), ("K Л", Keys.K, 43),
+            ("L Д", Keys.L, 43), ("; Ж", Keys.Oem1, 43), ("' Э", Keys.Oem7, 43),
+            ("Enter", Keys.Enter, 88)
+        });
+        AddKeyRow(main, new (string, Keys, int)[]
+        {
+            ("Shift", Keys.ShiftKey, 96), ("Z Я", Keys.Z, 43), ("X Ч", Keys.X, 43),
+            ("C С", Keys.C, 43), ("V М", Keys.V, 43), ("B И", Keys.B, 43),
+            ("N Т", Keys.N, 43), ("M Ь", Keys.M, 43), (", Б", Keys.Oemcomma, 43),
+            (". Ю", Keys.OemPeriod, 43), ("/ ?", Keys.OemQuestion, 43),
+            ("Shift", Keys.ShiftKey, 96)
+        });
+        AddKeyRow(main, new (string, Keys, int)[]
+        {
+            ("Ctrl", Keys.ControlKey, 58), ("Win", Keys.LWin, 48),
+            ("Alt", Keys.Menu, 52), ("Пробел", Keys.Space, 218),
+            ("Alt", Keys.Menu, 52), ("Меню", Keys.Apps, 48), ("Ctrl", Keys.ControlKey, 58)
+        });
 
-        var nav = new FlowLayoutPanel
+        var nav = CreateKeySection(new Padding(0, 0, 9, 0));
+        AddKeyRow(nav, new (string, Keys, int)[]
         {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = PanelColor,
-            Margin = new Padding(0, 0, 5, 0)
-        };
-        AddKeyRow(nav, new (string, Keys, int)[] { ("Insert", Keys.Insert, 62), ("Home", Keys.Home, 62), ("Page Up", Keys.PageUp, 62) });
-        AddKeyRow(nav, new (string, Keys, int)[] { ("Delete", Keys.Delete, 62), ("End", Keys.End, 62), ("Page Down", Keys.PageDown, 62) });
-        AddKeyRow(nav, new (string, Keys, int)[] { ("↑", Keys.Up, 62) });
-        AddKeyRow(nav, new (string, Keys, int)[] { ("←", Keys.Left, 62), ("↓", Keys.Down, 62), ("→", Keys.Right, 62) });
+            ("Insert", Keys.Insert, 58), ("Home", Keys.Home, 58), ("Page Up", Keys.PageUp, 58)
+        });
+        AddKeyRow(nav, new (string, Keys, int)[]
+        {
+            ("Delete", Keys.Delete, 58), ("End", Keys.End, 58), ("Page Down", Keys.PageDown, 58)
+        });
+        AddKeyRow(nav, new (string, Keys, int)[] { ("", Keys.None, 58), ("↑", Keys.Up, 58), ("", Keys.None, 58) });
+        AddKeyRow(nav, new (string, Keys, int)[]
+        {
+            ("←", Keys.Left, 58), ("↓", Keys.Down, 58), ("→", Keys.Right, 58)
+        });
 
-        var num = new FlowLayoutPanel
+        var num = CreateKeySection(Padding.Empty);
+        AddKeyRow(num, new (string, Keys, int)[]
         {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = PanelColor
-        };
-        AddKeyRow(num, new (string, Keys, int)[] { ("Num", Keys.NumLock, 48), ("/", Keys.Divide, 42), ("*", Keys.Multiply, 42), ("-", Keys.Subtract, 42) });
-        AddKeyRow(num, new (string, Keys, int)[] { ("7", Keys.NumPad7, 42), ("8", Keys.NumPad8, 42), ("9", Keys.NumPad9, 42), ("+", Keys.Add, 42) });
-        AddKeyRow(num, new (string, Keys, int)[] { ("4", Keys.NumPad4, 42), ("5", Keys.NumPad5, 42), ("6", Keys.NumPad6, 42) });
-        AddKeyRow(num, new (string, Keys, int)[] { ("1", Keys.NumPad1, 42), ("2", Keys.NumPad2, 42), ("3", Keys.NumPad3, 42), ("Ent", Keys.Enter, 42) });
-        AddKeyRow(num, new (string, Keys, int)[] { ("0", Keys.NumPad0, 88), (".", Keys.Decimal, 42) });
+            ("Num", Keys.NumLock, 46), ("/", Keys.Divide, 43), ("*", Keys.Multiply, 43), ("-", Keys.Subtract, 43)
+        });
+        AddKeyRow(num, new (string, Keys, int)[]
+        {
+            ("7", Keys.NumPad7, 43), ("8", Keys.NumPad8, 43), ("9", Keys.NumPad9, 43), ("+", Keys.Add, 43)
+        });
+        AddKeyRow(num, new (string, Keys, int)[]
+        {
+            ("4", Keys.NumPad4, 43), ("5", Keys.NumPad5, 43), ("6", Keys.NumPad6, 43), ("", Keys.None, 43)
+        });
+        AddKeyRow(num, new (string, Keys, int)[]
+        {
+            ("1", Keys.NumPad1, 43), ("2", Keys.NumPad2, 43), ("3", Keys.NumPad3, 43), ("Ent", Keys.Enter, 43)
+        });
+        AddKeyRow(num, new (string, Keys, int)[]
+        {
+            ("0", Keys.NumPad0, 89), (".", Keys.Decimal, 43), ("", Keys.None, 43)
+        });
 
         body.Controls.Add(main, 0, 0);
         body.Controls.Add(nav, 1, 0);
         body.Controls.Add(num, 2, 0);
-        var stack = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = PanelColor,
-            Margin = Padding.Empty
-        };
-        stack.Controls.Add(top);
-        stack.Controls.Add(body);
-        host.Controls.Add(stack);
+        chassis.Controls.Add(function, 0, 0);
+        chassis.Controls.Add(body, 0, 1);
+        host.Controls.Add(chassis);
     }
+
+    private static FlowLayoutPanel CreateKeySection(Padding margin) => new()
+    {
+        Dock = DockStyle.Fill,
+        AutoSize = true,
+        FlowDirection = FlowDirection.TopDown,
+        WrapContents = false,
+        BackColor = ChassisColor,
+        Margin = margin
+    };
 
     private void AddKeyRow(FlowLayoutPanel host, (string Text, Keys Key, int Width)[] specs)
     {
@@ -245,28 +297,41 @@ public sealed class KeyboardTestForm : Form
             AutoSize = true,
             WrapContents = false,
             FlowDirection = FlowDirection.LeftToRight,
-            BackColor = PanelColor,
-            Margin = new Padding(0, 0, 0, 3)
+            BackColor = ChassisColor,
+            Margin = new Padding(0, 0, 0, 4)
         };
 
         foreach (var spec in specs)
         {
+            if (spec.Key == Keys.None)
+            {
+                row.Controls.Add(new Panel
+                {
+                    Width = spec.Width,
+                    Height = 46,
+                    BackColor = ChassisColor,
+                    Margin = new Padding(2)
+                });
+                continue;
+            }
+
             var button = new Button
             {
                 Text = spec.Text,
                 Width = spec.Width,
-                Height = 41,
-                Margin = new Padding(1),
+                Height = 46,
+                Margin = new Padding(2),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = KeyColor,
                 ForeColor = TextColor,
-                Font = new Font("Segoe UI", 8.5f),
+                Font = new Font("Segoe UI Semibold", 8.5f),
                 TabStop = false,
                 UseVisualStyleBackColor = false,
                 Cursor = Cursors.Default
             };
+            button.FlatAppearance.BorderSize = 1;
             button.FlatAppearance.BorderColor = KeyBorderColor;
-            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(53, 67, 87);
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(61, 79, 103);
             button.FlatAppearance.MouseDownBackColor = PressedColor;
             row.Controls.Add(button);
 
