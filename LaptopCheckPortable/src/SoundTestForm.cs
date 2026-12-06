@@ -553,7 +553,11 @@ public sealed class SoundTestForm : Form
                         if (IsDisposed) return;
                         if (ReferenceEquals(_capture, capture)) _capture = null;
                         if (_capture != null) return;
-                        if (_micStart != null) _micStart.Enabled = true;
+                        if (_micStart != null)
+                        {
+                            _micStart.Text = "Начать проверку";
+                            _micStart.Enabled = true;
+                        }
                         if (_micStop != null) _micStop.Enabled = false;
                         _captureDevices.Enabled = true;
                         _micStatus.Text = e.Exception == null
@@ -566,7 +570,8 @@ public sealed class SoundTestForm : Form
 
             capture.StartRecording();
             _captureDevices.Enabled = false;
-            _micStart!.Enabled = false;
+            _micStart!.Text = "Идёт проверка";
+            _micStart.Enabled = false;
             _micStop!.Enabled = true;
             _micStatus.Text = "Захват идёт. Говорите в микрофон — индикатор должен реагировать.";
         }
@@ -670,7 +675,11 @@ public sealed class SoundTestForm : Form
         {
             UpdateMicrophoneMeter(0);
             _micLevelText.Text = "Уровень сигнала: 0%";
-            if (_micStart != null) _micStart.Enabled = !_captureStopping;
+            if (_micStart != null)
+            {
+                if (!_captureStopping) _micStart.Text = "Начать проверку";
+                _micStart.Enabled = !_captureStopping;
+            }
             if (_micStop != null) _micStop.Enabled = false;
             _captureDevices.Enabled = !_captureStopping;
             if (_micStatus != null)
@@ -719,7 +728,7 @@ public sealed class SoundTestForm : Form
         {
             _channels = channels;
             _target = target;
-            _totalFrames = (int)(sampleRate * 1.35);
+            _totalFrames = (int)(sampleRate * 1.38);
             WaveFormat = NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, channels);
         }
 
@@ -741,15 +750,22 @@ public sealed class SoundTestForm : Form
                     double fadeOut = Math.Min(1d, remaining / 0.16d);
                     double envelope = Math.Min(fadeIn, fadeOut);
 
-                    // Короткая двухнотная звуковая последовательность вместо однотонного писка.
-                    double frequency = time < 0.48d ? 523.25d : 659.25d;
-                    double phaseTime = time < 0.48d ? time : time - 0.48d;
-                    double noteEnvelope = time < 0.48d
-                        ? Math.Min(1d, (0.48d - time) / 0.045d)
-                        : Math.Min(1d, phaseTime / 0.035d);
-                    sample = (float)(
-                        Math.Sin(2d * Math.PI * frequency * phaseTime) *
-                        0.24d * envelope * noteEnvelope);
+                    // Короткий мягкий трёхнотный сигнал: его легче различать,
+                    // но он не звучит как резкий непрерывный писк.
+                    const double noteLength = 0.34d;
+                    const double noteSpacing = 0.42d;
+                    int noteIndex = (int)(time / noteSpacing);
+                    double noteTime = time - noteIndex * noteSpacing;
+                    double[] notes = { 523.25d, 659.25d, 783.99d };
+                    if (noteIndex < notes.Length && noteTime < noteLength)
+                    {
+                        double attack = Math.Min(1d, noteTime / 0.025d);
+                        double release = Math.Min(1d, (noteLength - noteTime) / 0.045d);
+                        double noteEnvelope = Math.Min(attack, release);
+                        sample = (float)(
+                            Math.Sin(2d * Math.PI * notes[noteIndex] * noteTime) *
+                            0.20d * envelope * noteEnvelope);
+                    }
                 }
 
                 buffer[offset + written] = sample;
