@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace LaptopCheck;
 
 internal static class AppTheme
@@ -10,6 +12,47 @@ internal static class AppTheme
     public static readonly Color ButtonPressed = Color.FromArgb(37, 99, 235);
     public static readonly Color PrimaryText = Color.FromArgb(235, 241, 249);
     public static readonly Color SecondaryText = Color.FromArgb(153, 167, 187);
+
+
+    public static void ApplyWindowChrome(Form form)
+    {
+        void Apply()
+        {
+            if (!form.IsHandleCreated) return;
+            try
+            {
+                int enabled = 1;
+                int result = DwmSetWindowAttribute(form.Handle, 20, ref enabled, sizeof(int));
+                if (result != 0)
+                    DwmSetWindowAttribute(form.Handle, 19, ref enabled, sizeof(int));
+            }
+            catch { }
+        }
+
+        form.HandleCreated += (_, _) => Apply();
+        if (form.IsHandleCreated) Apply();
+    }
+
+    public static void ApplyDarkScrollBars(Control control)
+    {
+        void Apply()
+        {
+            if (!control.IsHandleCreated) return;
+            try { SetWindowTheme(control.Handle, "DarkMode_Explorer", null); }
+            catch { }
+        }
+
+        control.HandleCreated += (_, _) => Apply();
+        if (control.IsHandleCreated) Apply();
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(
+        IntPtr window, int attribute, ref int value, int valueSize);
+
+    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetWindowTheme(
+        IntPtr window, string? applicationName, string? idList);
 
     public static void StyleButton(Button button)
     {
