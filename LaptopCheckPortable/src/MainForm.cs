@@ -108,7 +108,7 @@ public sealed class MainForm : Form
             Text = "сц",
             AutoSize = true,
             ForeColor = MainText,
-            Font = new Font("Segoe UI Semibold", 22),
+            Font = new Font("Segoe UI Semibold", 24),
             Margin = Padding.Empty,
             TextAlign = ContentAlignment.MiddleCenter
         });
