@@ -161,7 +161,7 @@ public sealed class KeyboardTestForm : Form
             AutoSize = true,
             WrapContents = false,
             BackColor = PanelColor,
-            Margin = new Padding(0, 0, 0, 12)
+            Margin = new Padding(0, 0, 0, 7)
         };
         AddKeyRow(top, functionRows[0]);
 
@@ -174,9 +174,9 @@ public sealed class KeyboardTestForm : Form
             BackColor = PanelColor,
             Margin = Padding.Empty
         };
-        body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70));
-        body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 15));
-        body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 15));
+        body.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        body.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        body.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         var main = new FlowLayoutPanel
         {
@@ -185,7 +185,7 @@ public sealed class KeyboardTestForm : Form
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
             BackColor = PanelColor,
-            Margin = new Padding(0, 0, 10, 0)
+            Margin = new Padding(0, 0, 5, 0)
         };
         AddKeyRow(main, new (string, Keys, int)[] { ("Ё ~", Keys.Oemtilde, 42), ("1 !", Keys.D1, 42), ("2 @", Keys.D2, 42), ("3 №", Keys.D3, 42), ("4 $", Keys.D4, 42), ("5 %", Keys.D5, 42), ("6 ^", Keys.D6, 42), ("7 &", Keys.D7, 42), ("8 *", Keys.D8, 42), ("9 (", Keys.D9, 42), ("0 )", Keys.D0, 42), ("- _", Keys.OemMinus, 42), ("= +", Keys.Oemplus, 42), ("Backspace", Keys.Back, 88) });
         AddKeyRow(main, new (string, Keys, int)[] { ("Tab", Keys.Tab, 62), ("Q Й", Keys.Q, 42), ("W Ц", Keys.W, 42), ("E У", Keys.E, 42), ("R К", Keys.R, 42), ("T Е", Keys.T, 42), ("Y Н", Keys.Y, 42), ("U Г", Keys.U, 42), ("I Ш", Keys.I, 42), ("O Щ", Keys.O, 42), ("P З", Keys.P, 42), ("[ Х", Keys.OemOpenBrackets, 42), ("] Ъ", Keys.Oem6, 42), ("Enter", Keys.Enter, 88) });
@@ -200,7 +200,7 @@ public sealed class KeyboardTestForm : Form
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
             BackColor = PanelColor,
-            Margin = new Padding(0, 0, 10, 0)
+            Margin = new Padding(0, 0, 5, 0)
         };
         AddKeyRow(nav, new (string, Keys, int)[] { ("Insert", Keys.Insert, 62), ("Home", Keys.Home, 62), ("Page Up", Keys.PageUp, 62) });
         AddKeyRow(nav, new (string, Keys, int)[] { ("Delete", Keys.Delete, 62), ("End", Keys.End, 62), ("Page Down", Keys.PageDown, 62) });
@@ -246,7 +246,7 @@ public sealed class KeyboardTestForm : Form
             WrapContents = false,
             FlowDirection = FlowDirection.LeftToRight,
             BackColor = PanelColor,
-            Margin = new Padding(0, 0, 0, 5)
+            Margin = new Padding(0, 0, 0, 3)
         };
 
         foreach (var spec in specs)
@@ -255,8 +255,8 @@ public sealed class KeyboardTestForm : Form
             {
                 Text = spec.Text,
                 Width = spec.Width,
-                Height = 43,
-                Margin = new Padding(2),
+                Height = 41,
+                Margin = new Padding(1),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = KeyColor,
                 ForeColor = TextColor,
