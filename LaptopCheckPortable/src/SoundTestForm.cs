@@ -80,7 +80,7 @@ public sealed class SoundTestForm : Form
         var tabs = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 48,
+            Height = 52,
             Padding = new Padding(18, 7, 0, 5),
             Margin = Padding.Empty,
             FlowDirection = FlowDirection.LeftToRight,
@@ -142,7 +142,8 @@ public sealed class SoundTestForm : Form
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         deviceRow.Controls.Add(MakeLabel("Устройство вывода"), 0, 0);
 
-        _devices.Dock = DockStyle.Fill;
+        _devices.Dock = DockStyle.None;
+        _devices.Anchor = AnchorStyles.Left | AnchorStyles.Right;
         AppTheme.StyleComboBox(_devices);
         _devices.SelectedIndexChanged += (_, _) => BuildChannelButtons();
         deviceRow.Controls.Add(_devices, 1, 0);
@@ -401,7 +402,8 @@ public sealed class SoundTestForm : Form
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         deviceRow.Controls.Add(MakeLabel("Устройство ввода"), 0, 0);
-        _captureDevices.Dock = DockStyle.Fill;
+        _captureDevices.Dock = DockStyle.None;
+        _captureDevices.Anchor = AnchorStyles.Left | AnchorStyles.Right;
         AppTheme.StyleComboBox(_captureDevices);
         deviceRow.Controls.Add(_captureDevices, 1, 0);
         layout.Controls.Add(deviceRow, 0, 1);
