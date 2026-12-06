@@ -279,16 +279,17 @@ public sealed class SoundTestForm : Form
             _channels = channels;
             _target = target;
             _totalFrames = (int)(sampleRate * 1.35);
-            WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, channels);
+            WaveFormat = NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, channels);
         }
 
         public int Read(float[] buffer, int offset, int count)
         {
             int written = 0;
+            int startFrame = _frame;
             while (written < count)
             {
                 int channel = written % _channels;
-                int frame = _frame + written / _channels;
+                int frame = startFrame + written / _channels;
                 float sample = 0;
 
                 if (frame < _totalFrames && channel == _target)
@@ -303,9 +304,9 @@ public sealed class SoundTestForm : Form
 
                 buffer[offset + written] = sample;
                 written++;
-                if (channel == _channels - 1) _frame++;
             }
 
+            _frame += (written + _channels - 1) / _channels;
             return written;
         }
     }
