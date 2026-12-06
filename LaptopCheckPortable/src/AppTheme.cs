@@ -18,6 +18,7 @@ internal static class AppTheme
         button.BackColor = ButtonFace;
         button.ForeColor = PrimaryText;
         button.Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
+        button.Padding = new Padding(8, 2, 8, 2);
         button.Cursor = Cursors.Hand;
         button.FlatAppearance.BorderSize = 1;
         button.FlatAppearance.BorderColor = ButtonBorder;
@@ -31,7 +32,7 @@ internal static class AppTheme
     {
         if (button.Width < 4 || button.Height < 4) return;
 
-        const int radius = 12;
+        int radius = Math.Min(8, Math.Max(2, Math.Min(button.Width, button.Height) / 4));
         int diameter = radius * 2;
         using var path = new System.Drawing.Drawing2D.GraphicsPath();
         path.AddArc(0, 0, diameter, diameter, 180, 90);
