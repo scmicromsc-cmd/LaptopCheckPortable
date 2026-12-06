@@ -7,7 +7,7 @@ public sealed class BatteryTestForm : Form
 {
     private static readonly Color Back = Color.FromArgb(17, 24, 39);
     private static readonly Color Panel = Color.FromArgb(27, 36, 51);
-    private static readonly Color Text = Color.FromArgb(235, 241, 249);
+    private static readonly Color UiText = Color.FromArgb(235, 241, 249);
     private static readonly Color Muted = Color.FromArgb(153, 167, 187);
     private readonly SystemInfoService _system = new();
     private readonly Label _battery = new();
@@ -16,12 +16,12 @@ public sealed class BatteryTestForm : Form
 
     public BatteryTestForm()
     {
-        Text = "LaptopCheck — проверка аккумулятора";
+        UiText = "LaptopCheck — проверка аккумулятора";
         Size = new Size(640, 390);
         MinimumSize = new Size(540, 320);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
-        ForeColor = Text;
+        ForeColor = UiText;
         Font = new Font("Segoe UI", 9.5f);
         BuildLayout();
         RefreshData();
@@ -46,10 +46,10 @@ public sealed class BatteryTestForm : Form
 
         root.Controls.Add(new Label
         {
-            Text = "Состояние аккумулятора",
+            UiText = "Состояние аккумулятора",
             Dock = DockStyle.Fill,
             Font = new Font("Segoe UI Semibold", 17),
-            ForeColor = Text,
+            ForeColor = UiText,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
 
@@ -58,7 +58,7 @@ public sealed class BatteryTestForm : Form
         root.Controls.Add(_battery, 0, 1);
         root.Controls.Add(_wear, 0, 2);
 
-        _note.Text = "Показатели считываются из интерфейсов Windows. Некоторые производители не предоставляют скорость или ёмкость батареи.";
+        _note.UiText = "Показатели считываются из интерфейсов Windows. Некоторые производители не предоставляют скорость или ёмкость батареи.";
         _note.Dock = DockStyle.Fill;
         _note.ForeColor = Muted;
         root.Controls.Add(_note, 0, 3);
@@ -77,7 +77,7 @@ public sealed class BatteryTestForm : Form
     {
         label.Dock = DockStyle.Fill;
         label.BackColor = Panel;
-        label.ForeColor = Text;
+        label.ForeColor = UiText;
         label.Font = new Font("Segoe UI Semibold", 11);
         label.TextAlign = ContentAlignment.MiddleLeft;
         label.Padding = new Padding(14, 0, 10, 0);
@@ -87,11 +87,11 @@ public sealed class BatteryTestForm : Form
     {
         var b = new Button
         {
-            Text = caption,
+            UiText = caption,
             Size = new Size(150, 36),
             FlatStyle = FlatStyle.Flat,
             BackColor = Panel,
-            ForeColor = Text,
+            ForeColor = UiText,
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 5, 10, 0)
         };
@@ -104,13 +104,13 @@ public sealed class BatteryTestForm : Form
         try
         {
             var snapshot = _system.Read();
-            _battery.Text = "Аккумулятор: " + snapshot.Battery;
-            _wear.Text = "Состояние / износ: " + snapshot.BatteryWear;
+            _battery.UiText = "Аккумулятор: " + snapshot.Battery;
+            _wear.UiText = "Состояние / износ: " + snapshot.BatteryWear;
         }
         catch (Exception ex)
         {
-            _battery.Text = "Не удалось получить данные аккумулятора.";
-            _wear.Text = ex.Message;
+            _battery.UiText = "Не удалось получить данные аккумулятора.";
+            _wear.UiText = ex.Message;
         }
     }
 
