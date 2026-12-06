@@ -33,7 +33,7 @@ public sealed class BatteryTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(22),
+            Padding = new Padding(18),
             ColumnCount = 1,
             RowCount = 5,
             BackColor = Back
@@ -49,7 +49,7 @@ public sealed class BatteryTestForm : Form
         {
             Text = "Состояние аккумулятора",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI Semibold", 17),
+            Font = new Font("Segoe UI Semibold", 16),
             ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
