@@ -214,7 +214,7 @@ public sealed class SoundTestForm : Form
                     using var speakerBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
                     using var labelBrush = new SolidBrush(TextColor);
                     e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-                    e.Graphics.DrawString("\\uE767", speakerFont, speakerBrush,
+                    e.Graphics.DrawString("\uE767", speakerFont, speakerBrush,
                         new RectangleF(0, 15, bounds.Width, 58), format);
                     e.Graphics.DrawString(names[channel], labelFont, labelBrush,
                         new RectangleF(5, 78, bounds.Width - 10, 32), format);
