@@ -100,8 +100,9 @@ public sealed class MainForm : Form
             WrapContents = false,
             FlowDirection = FlowDirection.LeftToRight,
             BackColor = BackgroundColor,
-            Anchor = AnchorStyles.None,
-            Margin = Padding.Empty
+            Anchor = AnchorStyles.Left,
+            Margin = Padding.Empty,
+            Location = new Point(0, 0)
         };
         brand.Controls.Add(new Label
         {
@@ -118,7 +119,7 @@ public sealed class MainForm : Form
             AutoSize = true,
             ForeColor = Color.FromArgb(239, 68, 68),
             Font = new Font("Segoe UI Semibold", 22),
-            Margin = new Padding(5, 0, 0, 0),
+            Margin = new Padding(1, 0, 0, 0),
             TextAlign = ContentAlignment.MiddleCenter
         });
 
@@ -143,15 +144,15 @@ public sealed class MainForm : Form
 
         header.Controls.Add(refresh);
         header.Controls.Add(brand);
-        void CenterBrand()
+        void AlignBrand()
         {
             brand.Location = new Point(
-                Math.Max(0, (header.ClientSize.Width - brand.Width) / 2),
+                0,
                 Math.Max(0, (header.ClientSize.Height - brand.Height) / 2));
         }
-        brand.SizeChanged += (_, _) => CenterBrand();
-        header.Resize += (_, _) => CenterBrand();
-        CenterBrand();
+        brand.SizeChanged += (_, _) => AlignBrand();
+        header.Resize += (_, _) => AlignBrand();
+        AlignBrand();
 
         root.Controls.Add(header, 0, 0);
 
@@ -217,7 +218,7 @@ public sealed class MainForm : Form
             form.ShowDialog(this);
         }), 1, 1);
 
-        testsLayout.Controls.Add(TestButton("\uE767", "Звук", () =>
+        testsLayout.Controls.Add(TestButton("\uE767", "Аудио", () =>
         {
             using var form = new SoundTestForm();
             form.ShowDialog(this);
@@ -235,11 +236,7 @@ public sealed class MainForm : Form
             form.ShowDialog(this);
         }), 1, 2);
 
-        testsLayout.Controls.Add(TestButton("\uE720", "Микрофон", () =>
-        {
-            using var form = new MicrophoneTestForm();
-            form.ShowDialog(this);
-        }), 2, 2);
+        // Динамики и микрофон объединены в одном окне «Аудио».
 
         testsCard.Controls.Add(testsLayout);
         root.Controls.Add(testsCard, 0, 2);
@@ -455,11 +452,12 @@ public sealed class MainForm : Form
         {
             Text = "",
             AccessibleName = title,
-            Dock = DockStyle.Fill,
+            Size = new Size(190, 42),
+            Anchor = AnchorStyles.None,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(35, 47, 65),
             ForeColor = MainText,
-            Margin = new Padding(4, 3, 4, 4),
+            Margin = new Padding(3, 3, 3, 3),
             Cursor = Cursors.Hand,
             TabStop = false,
             UseVisualStyleBackColor = false
