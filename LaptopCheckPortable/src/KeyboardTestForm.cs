@@ -34,7 +34,7 @@ public sealed class KeyboardTestForm : Form
 
     public KeyboardTestForm()
     {
-        Text = "LaptopCheck — проверка клавиатуры";
+        Text = "Проверка клавиатуры";
         Size = new Size(1320, 680);
         MinimumSize = new Size(1080, 590);
         StartPosition = FormStartPosition.CenterParent;
@@ -218,7 +218,7 @@ public sealed class KeyboardTestForm : Form
             ("D В", Keys.D, 43), ("F А", Keys.F, 43), ("G П", Keys.G, 43),
             ("H Р", Keys.H, 43), ("J О", Keys.J, 43), ("K Л", Keys.K, 43),
             ("L Д", Keys.L, 43), ("; Ж", Keys.Oem1, 43), ("' Э", Keys.Oem7, 43),
-            ("Enter", Keys.Enter, 88)
+            ("", Keys.None, 88)
         });
         AddKeyRow(main, new (string, Keys, int)[]
         {
@@ -269,7 +269,7 @@ public sealed class KeyboardTestForm : Form
         });
         AddKeyRow(num, new (string, Keys, int)[]
         {
-            ("0", Keys.NumPad0, 89), (".", Keys.Decimal, 43), ("Ent", Keys.Enter, 43)
+            ("0", Keys.NumPad0, 89), (".", Keys.Decimal, 43), ("", Keys.None, 43)
         });
 
         body.Controls.Add(main, 0, 0);
