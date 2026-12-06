@@ -51,7 +51,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "LaptopCheck · сц micro";
+        Text = "сц micro";
         MinimumSize = new Size(980, 700);
         Size = new Size(1180, 820);
         StartPosition = FormStartPosition.CenterScreen;
@@ -94,25 +94,33 @@ public sealed class MainForm : Form
             BackColor = BackgroundColor
         };
 
-        var title = new Label
+        var brand = new FlowLayoutPanel
         {
-            Text = "LaptopCheck",
-            Dock = DockStyle.Left,
-            Width = 235,
-            Font = new Font("Segoe UI Semibold", 21),
+            AutoSize = true,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = BackgroundColor,
+            Anchor = AnchorStyles.None,
+            Margin = Padding.Empty
+        };
+        brand.Controls.Add(new Label
+        {
+            Text = "сц",
+            AutoSize = true,
             ForeColor = MainText,
-            TextAlign = ContentAlignment.MiddleLeft
-        };
-
-        var brand = new Label
+            Font = new Font("Segoe UI Semibold", 22),
+            Margin = Padding.Empty,
+            TextAlign = ContentAlignment.MiddleCenter
+        });
+        brand.Controls.Add(new Label
         {
-            Text = "сц micro",
-            Dock = DockStyle.Left,
-            Width = 130,
-            Font = new Font("Segoe UI Semibold", 12),
-            ForeColor = SecondaryText,
-            TextAlign = ContentAlignment.MiddleLeft
-        };
+            Text = "micro",
+            AutoSize = true,
+            ForeColor = Color.FromArgb(239, 68, 68),
+            Font = new Font("Segoe UI Semibold", 22),
+            Margin = new Padding(5, 0, 0, 0),
+            TextAlign = ContentAlignment.MiddleCenter
+        });
 
         var refresh = new Button
         {
@@ -135,7 +143,15 @@ public sealed class MainForm : Form
 
         header.Controls.Add(refresh);
         header.Controls.Add(brand);
-        header.Controls.Add(title);
+        void CenterBrand()
+        {
+            brand.Location = new Point(
+                Math.Max(0, (header.ClientSize.Width - brand.Width) / 2),
+                Math.Max(0, (header.ClientSize.Height - brand.Height) / 2));
+        }
+        brand.SizeChanged += (_, _) => CenterBrand();
+        header.Resize += (_, _) => CenterBrand();
+        CenterBrand();
 
         root.Controls.Add(header, 0, 0);
 
@@ -460,23 +476,24 @@ public sealed class MainForm : Form
             using var titleFont = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
             using var format = new StringFormat
             {
-                Alignment = StringAlignment.Near,
+                Alignment = StringAlignment.Center,
                 LineAlignment = StringAlignment.Center
             };
             var titleSize = e.Graphics.MeasureString(title, titleFont);
-            const float iconWidth = 20f;
-            const float spacing = 9f;
-            var totalWidth = iconWidth + spacing + titleSize.Width;
+            const float iconWidth = 22f;
+            const float spacing = 10f;
+            var totalWidth = titleSize.Width + spacing + iconWidth;
             var startX = Math.Max(8f, (bounds.Width - totalWidth) / 2f);
             var centerY = bounds.Height / 2f;
             e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             using var iconBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
             using var titleBrush = new SolidBrush(MainText);
-            e.Graphics.DrawString(glyph, iconFont, iconBrush,
-                new RectangleF(startX, centerY - 12f, iconWidth, 24f), format);
             e.Graphics.DrawString(title, titleFont, titleBrush,
-                new RectangleF(startX + iconWidth + spacing, centerY - titleSize.Height / 2f,
-                    Math.Max(20f, titleSize.Width + 4f), titleSize.Height + 2f), format);
+                new RectangleF(startX, centerY - titleSize.Height / 2f,
+                    titleSize.Width + 4f, titleSize.Height + 2f), format);
+            e.Graphics.DrawString(glyph, iconFont, iconBrush,
+                new RectangleF(startX + titleSize.Width + spacing, centerY - 13f,
+                    iconWidth, 26f), format);
         };
 
         button.Click += (_, _) => action();
