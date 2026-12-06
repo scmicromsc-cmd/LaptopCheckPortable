@@ -250,27 +250,38 @@ public sealed class KeyboardTestForm : Form
             ("←", Keys.Left, 58), ("↓", Keys.Down, 58), ("→", Keys.Right, 58)
         });
 
-        var num = CreateKeySection(Padding.Empty);
-        AddKeyRow(num, new (string, Keys, int)[]
+        var num = new TableLayoutPanel
         {
-            ("Num", Keys.NumLock, 46), ("/", Keys.Divide, 43), ("*", Keys.Multiply, 43), ("-", Keys.Subtract, 43)
-        });
-        AddKeyRow(num, new (string, Keys, int)[]
-        {
-            ("7", Keys.NumPad7, 43), ("8", Keys.NumPad8, 43), ("9", Keys.NumPad9, 43), ("+", Keys.Add, 43)
-        });
-        AddKeyRow(num, new (string, Keys, int)[]
-        {
-            ("4", Keys.NumPad4, 43), ("5", Keys.NumPad5, 43), ("6", Keys.NumPad6, 43), ("", Keys.None, 43)
-        });
-        AddKeyRow(num, new (string, Keys, int)[]
-        {
-            ("1", Keys.NumPad1, 43), ("2", Keys.NumPad2, 43), ("3", Keys.NumPad3, 43), ("Enter", Keys.Enter, 43)
-        });
-        AddKeyRow(num, new (string, Keys, int)[]
-        {
-            ("0", Keys.NumPad0, 89), (".", Keys.Decimal, 43), ("", Keys.None, 43)
-        });
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 4,
+            RowCount = 5,
+            BackColor = ChassisColor,
+            Margin = Padding.Empty
+        };
+        for (int column = 0; column < 4; column++)
+            num.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 47));
+        for (int row = 0; row < 5; row++)
+            num.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+
+        AddGridKey(num, "Num", Keys.NumLock, 0, 0);
+        AddGridKey(num, "/", Keys.Divide, 1, 0);
+        AddGridKey(num, "*", Keys.Multiply, 2, 0);
+        AddGridKey(num, "-", Keys.Subtract, 3, 0);
+        AddGridKey(num, "7", Keys.NumPad7, 0, 1);
+        AddGridKey(num, "8", Keys.NumPad8, 1, 1);
+        AddGridKey(num, "9", Keys.NumPad9, 2, 1);
+        AddGridKey(num, "+", Keys.Add, 3, 1, rowSpan: 2);
+        AddGridKey(num, "4", Keys.NumPad4, 0, 2);
+        AddGridKey(num, "5", Keys.NumPad5, 1, 2);
+        AddGridKey(num, "6", Keys.NumPad6, 2, 2);
+        AddGridKey(num, "1", Keys.NumPad1, 0, 3);
+        AddGridKey(num, "2", Keys.NumPad2, 1, 3);
+        AddGridKey(num, "3", Keys.NumPad3, 2, 3);
+        AddGridKey(num, "Enter", Keys.Enter, 3, 3, rowSpan: 2);
+        AddGridKey(num, "0", Keys.NumPad0, 0, 4, columnSpan: 2);
+        AddGridKey(num, ".", Keys.Decimal, 2, 4);
 
         body.Controls.Add(main, 0, 0);
         body.Controls.Add(nav, 1, 0);
@@ -289,6 +300,41 @@ public sealed class KeyboardTestForm : Form
         BackColor = ChassisColor,
         Margin = margin
     };
+
+    private void AddGridKey(
+        TableLayoutPanel host,
+        string text,
+        Keys key,
+        int column,
+        int row,
+        int columnSpan = 1,
+        int rowSpan = 1)
+    {
+        var button = new Button
+        {
+            Text = text,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(2),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = KeyColor,
+            ForeColor = TextColor,
+            Font = new Font("Segoe UI Semibold", 8.5f),
+            TabStop = false,
+            UseVisualStyleBackColor = false,
+            Cursor = Cursors.Default
+        };
+        button.FlatAppearance.BorderSize = 1;
+        button.FlatAppearance.BorderColor = KeyBorderColor;
+        button.FlatAppearance.MouseOverBackColor = Color.FromArgb(61, 79, 103);
+        button.FlatAppearance.MouseDownBackColor = PressedColor;
+        host.Controls.Add(button, column, row);
+        if (columnSpan > 1) host.SetColumnSpan(button, columnSpan);
+        if (rowSpan > 1) host.SetRowSpan(button, rowSpan);
+
+        if (!_keyButtons.TryGetValue(key, out var list))
+            _keyButtons[key] = list = new List<Button>();
+        list.Add(button);
+    }
 
     private void AddKeyRow(FlowLayoutPanel host, (string Text, Keys Key, int Width)[] specs)
     {
