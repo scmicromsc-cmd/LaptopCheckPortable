@@ -76,7 +76,7 @@ public sealed class CameraTestForm : Form
     {
         var b = new Button
         {
-            TextColor = caption,
+            Text = caption,
             Size = new Size(190, 36),
             FlatStyle = FlatStyle.Flat,
             BackColor = Panel,
