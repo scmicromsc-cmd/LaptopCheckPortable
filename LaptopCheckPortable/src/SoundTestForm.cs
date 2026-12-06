@@ -28,6 +28,9 @@ public sealed class SoundTestForm : Form
     private Button? _micStart;
     private Button? _micStop;
     private WasapiCapture? _capture;
+    private volatile bool _captureStopping;
+    private bool _closing;
+    private int _captureDevicesDisposed;
     private WasapiOut? _output;
     private int _channelCount;
     private int _sampleRate = 48000;
@@ -455,7 +458,7 @@ public sealed class SoundTestForm : Form
 
     private void StartMicrophoneCapture()
     {
-        if (_capture != null) return;
+        if (_capture != null || _captureStopping || _closing) return;
         if (_captureDevices.SelectedIndex < 0 || _captureDevices.SelectedIndex >= _captureEndpoints.Count)
         {
             _micStatus.Text = "Выберите доступный микрофон.";
@@ -467,19 +470,28 @@ public sealed class SoundTestForm : Form
             var device = _captureEndpoints[_captureDevices.SelectedIndex];
             var capture = new WasapiCapture(device);
             _capture = capture;
+            _captureStopping = false;
             capture.DataAvailable += CaptureOnDataAvailable;
             capture.RecordingStopped += (_, e) =>
             {
                 capture.Dispose();
+                _captureStopping = false;
+                if (_closing)
+                {
+                    DisposeCaptureDevices();
+                    return;
+                }
                 if (IsDisposed || !IsHandleCreated) return;
                 try
                 {
                     BeginInvoke(() =>
                     {
-                        if (IsDisposed || !ReferenceEquals(_capture, capture)) return;
-                        _capture = null;
+                        if (IsDisposed) return;
+                        if (ReferenceEquals(_capture, capture)) _capture = null;
+                        if (_capture != null) return;
                         if (_micStart != null) _micStart.Enabled = true;
                         if (_micStop != null) _micStop.Enabled = false;
+                        _captureDevices.Enabled = true;
                         _micStatus.Text = e.Exception == null
                             ? "Захват остановлен."
                             : "Ошибка микрофона: " + e.Exception.Message;
@@ -489,6 +501,7 @@ public sealed class SoundTestForm : Form
             };
 
             capture.StartRecording();
+            _captureDevices.Enabled = false;
             _micStart!.Enabled = false;
             _micStop!.Enabled = true;
             _micStatus.Text = "Захват идёт. Говорите в микрофон — индикатор должен реагировать.";
@@ -579,18 +592,34 @@ public sealed class SoundTestForm : Form
         if (capture != null)
         {
             _capture = null;
+            _captureStopping = true;
             try { capture.StopRecording(); }
-            catch { capture.Dispose(); }
+            catch
+            {
+                capture.Dispose();
+                _captureStopping = false;
+                if (_closing) DisposeCaptureDevices();
+            }
         }
 
         if (!IsDisposed)
         {
             _micLevel.Value = 0;
             _micLevelText.Text = "Уровень сигнала: 0%";
-            if (_micStart != null) _micStart.Enabled = true;
+            if (_micStart != null) _micStart.Enabled = !_captureStopping;
             if (_micStop != null) _micStop.Enabled = false;
-            if (_micStatus != null) _micStatus.Text = "Остановлено.";
+            _captureDevices.Enabled = !_captureStopping;
+            if (_micStatus != null)
+                _micStatus.Text = _captureStopping ? "Остановка захвата..." : "Остановлено.";
         }
+    }
+
+    private void DisposeCaptureDevices()
+    {
+        if (Interlocked.Exchange(ref _captureDevicesDisposed, 1) != 0) return;
+        foreach (var endpoint in _captureEndpoints) endpoint.Dispose();
+        _captureEndpoints.Clear();
+        _captureEnumerator.Dispose();
     }
 
     private static Label MakeLabel(string text) => new()
@@ -603,13 +632,12 @@ public sealed class SoundTestForm : Form
 
     private void Cleanup()
     {
+        _closing = true;
         StopPlayback();
         StopMicrophoneCapture();
+        if (!_captureStopping) DisposeCaptureDevices();
         foreach (var endpoint in _endpoints) endpoint.Dispose();
         _endpoints.Clear();
-        foreach (var endpoint in _captureEndpoints) endpoint.Dispose();
-        _captureEndpoints.Clear();
-        _captureEnumerator.Dispose();
         _enumerator.Dispose();
         _stopTimer.Dispose();
     }
