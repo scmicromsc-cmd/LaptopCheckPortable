@@ -191,37 +191,37 @@ public sealed class MainForm : Form
         testsLayout.Controls.Add(testsTitle, 0, 0);
         testsLayout.SetColumnSpan(testsTitle, 3);
 
-        testsLayout.Controls.Add(TestButton("\\uE765", "Клавиатура", () =>
+        testsLayout.Controls.Add(TestButton("\uE765", "Клавиатура", () =>
         {
             using var form = new KeyboardTestForm();
             form.ShowDialog(this);
         }), 0, 1);
 
-        testsLayout.Controls.Add(TestButton("\\uE7F4", "Экран", () =>
+        testsLayout.Controls.Add(TestButton("\uE7F4", "Экран", () =>
         {
             using var form = new ScreenTestForm();
             form.ShowDialog(this);
         }), 1, 1);
 
-        testsLayout.Controls.Add(TestButton("\\uE767", "Звук", () =>
+        testsLayout.Controls.Add(TestButton("\uE767", "Звук", () =>
         {
             using var form = new SoundTestForm();
             form.ShowDialog(this);
         }), 2, 1);
 
-        testsLayout.Controls.Add(TestButton("\\uE722", "Камера", () =>
+        testsLayout.Controls.Add(TestButton("\uE722", "Камера", () =>
         {
             using var form = new CameraTestForm();
             form.ShowDialog(this);
         }), 0, 2);
 
-        testsLayout.Controls.Add(TestButton("\\uE83F", "Аккумулятор", () =>
+        testsLayout.Controls.Add(TestButton("\uE83F", "Аккумулятор", () =>
         {
             using var form = new BatteryTestForm();
             form.ShowDialog(this);
         }), 1, 2);
 
-        testsLayout.Controls.Add(TestButton("\\uE720", "Микрофон", () =>
+        testsLayout.Controls.Add(TestButton("\uE720", "Микрофон", () =>
         {
             using var form = new MicrophoneTestForm();
             form.ShowDialog(this);
@@ -470,8 +470,10 @@ public sealed class MainForm : Form
                 var iconRect = new RectangleF(0, Math.Max(5, bounds.Height / 2f - 29), bounds.Width, 31);
                 var titleRect = new RectangleF(4, bounds.Height / 2f + 4, bounds.Width - 8, 23);
                 e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-                e.Graphics.DrawString(glyph, iconFont, new SolidBrush(Color.FromArgb(112, 178, 255)), iconRect, format);
-                e.Graphics.DrawString(title, titleFont, new SolidBrush(MainText), titleRect, format);
+                using var iconBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
+                using var titleBrush = new SolidBrush(MainText);
+                e.Graphics.DrawString(glyph, iconFont, iconBrush, iconRect, format);
+                e.Graphics.DrawString(title, titleFont, titleBrush, titleRect, format);
             }
         };
 
