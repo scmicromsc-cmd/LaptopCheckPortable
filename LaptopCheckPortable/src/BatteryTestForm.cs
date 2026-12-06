@@ -5,10 +5,10 @@ namespace LaptopCheck;
 
 public sealed class BatteryTestForm : Form
 {
-    private static readonly Color Back = Color.FromArgb(17, 24, 39);
-    private static readonly Color Panel = Color.FromArgb(27, 36, 51);
-    private static readonly Color TextColor = Color.FromArgb(235, 241, 249);
-    private static readonly Color Muted = Color.FromArgb(153, 167, 187);
+    private static readonly Color Back = AppTheme.WindowBackground;
+    private static readonly Color Panel = AppTheme.Surface;
+    private static readonly Color TextColor = AppTheme.PrimaryText;
+    private static readonly Color Muted = AppTheme.SecondaryText;
     private readonly SystemInfoService _system = new();
     private readonly Label _battery = new();
     private readonly Label _wear = new();
