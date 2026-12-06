@@ -1,4 +1,3 @@
-
 using LibreHardwareMonitor.Hardware;
 
 namespace LaptopCheck.Services;
@@ -10,11 +9,29 @@ public sealed class TemperatureService : IDisposable
         IsCpuEnabled = true,
         IsGpuEnabled = true,
         IsStorageEnabled = true,
-        IsBatteryEnabled = true
+        IsBatteryEnabled = true,
+        IsMotherboardEnabled = true
     };
 
     private bool _opened;
     private bool _disposed;
+    private string _openError = "";
+    private string _lastReadError = "";
+
+    public string DiagnosticSummary
+    {
+        get
+        {
+            if (!_opened)
+                return "LibreHardwareMonitor не открыл доступ к датчикам. " + _openError;
+
+            return string.Join(" · ", new[]
+            {
+                $"Обнаружено устройств: {_computer.Hardware.Length}",
+                string.IsNullOrWhiteSpace(_lastReadError) ? "" : "Ошибка чтения: " + _lastReadError
+            }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        }
+    }
 
     public TemperatureService()
     {
@@ -23,8 +40,9 @@ public sealed class TemperatureService : IDisposable
             _computer.Open();
             _opened = true;
         }
-        catch
+        catch (Exception ex)
         {
+            _openError = ex.GetType().Name + ": " + ex.Message;
             _opened = false;
         }
     }
@@ -32,46 +50,11 @@ public sealed class TemperatureService : IDisposable
     public IReadOnlyList<(string Name, float Value, string Kind)> ReadTemperatures()
     {
         var result = new List<(string Name, float Value, string Kind)>();
+        if (_disposed || !_opened) return result;
 
-        if (_disposed || !_opened)
-            return result;
-
+        _lastReadError = "";
         foreach (var hardware in _computer.Hardware)
-        {
-            try
-            {
-                hardware.Update();
-                Add(hardware, result);
-            }
-            catch
-            {
-                // Ошибка одного устройства не должна останавливать остальные.
-            }
-
-            IReadOnlyList<IHardware> subHardware;
-
-            try
-            {
-                subHardware = hardware.SubHardware.ToArray();
-            }
-            catch
-            {
-                continue;
-            }
-
-            foreach (var sub in subHardware)
-            {
-                try
-                {
-                    sub.Update();
-                    Add(sub, result);
-                }
-                catch
-                {
-                    // Продолжаем опрос остальных дочерних устройств.
-                }
-            }
-        }
+            ReadHardwareTree(hardware, result);
 
         return result
             .Where(x => float.IsFinite(x.Value) && x.Value > -20 && x.Value < 150)
@@ -80,60 +63,64 @@ public sealed class TemperatureService : IDisposable
             .ToList();
     }
 
+    private void ReadHardwareTree(
+        IHardware hardware,
+        List<(string Name, float Value, string Kind)> result)
+    {
+        try
+        {
+            hardware.Update();
+            Add(hardware, result);
+        }
+        catch (Exception ex)
+        {
+            if (string.IsNullOrWhiteSpace(_lastReadError))
+                _lastReadError = hardware.Name + ": " + ex.GetType().Name + " — " + ex.Message;
+        }
+
+        IHardware[] children;
+        try
+        {
+            children = hardware.SubHardware.ToArray();
+        }
+        catch (Exception ex)
+        {
+            if (string.IsNullOrWhiteSpace(_lastReadError))
+                _lastReadError = hardware.Name + " / дочерние датчики: " + ex.Message;
+            return;
+        }
+
+        foreach (var child in children)
+            ReadHardwareTree(child, result);
+    }
+
     private static void Add(
         IHardware hardware,
         List<(string Name, float Value, string Kind)> result)
     {
-        IEnumerable<ISensor> sensors;
-
-        try
+        foreach (var sensor in hardware.Sensors)
         {
-            sensors = hardware.Sensors.ToArray();
-        }
-        catch
-        {
-            return;
-        }
+            if (sensor.SensorType != SensorType.Temperature ||
+                sensor.Value is not float value ||
+                !float.IsFinite(value))
+                continue;
 
-        foreach (var sensor in sensors)
-        {
-            try
-            {
-                if (sensor.SensorType != SensorType.Temperature ||
-                    sensor.Value is not float value ||
-                    !float.IsFinite(value))
-                    continue;
-
-                result.Add((
-                    $"{hardware.Name} · {sensor.Name}",
-                    value,
-                    hardware.HardwareType.ToString()
-                ));
-            }
-            catch
-            {
-                // Пропускаем только проблемный датчик.
-            }
+            result.Add((
+                $"{hardware.Name} · {sensor.Name}",
+                value,
+                hardware.HardwareType.ToString()));
         }
     }
 
     public void Dispose()
     {
-        if (_disposed)
-            return;
-
+        if (_disposed) return;
         _disposed = true;
 
         if (_opened)
         {
-            try
-            {
-                _computer.Close();
-            }
-            catch
-            {
-                // Освобождение ресурсов не должно завершать приложение с ошибкой.
-            }
+            try { _computer.Close(); }
+            catch { }
         }
     }
 }
