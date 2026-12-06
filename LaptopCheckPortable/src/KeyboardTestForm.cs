@@ -271,9 +271,12 @@ public sealed class KeyboardTestForm : Form
 
         var num = new TableLayoutPanel
         {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.None,
+            Anchor = AnchorStyles.Top | AnchorStyles.Left,
+            AutoSize = false,
+            Size = new Size(188, 250),
+            MinimumSize = new Size(188, 250),
+            MaximumSize = new Size(188, 250),
             ColumnCount = 4,
             RowCount = 5,
             BackColor = ChassisColor,
