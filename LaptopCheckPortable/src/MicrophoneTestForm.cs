@@ -33,7 +33,7 @@ public sealed class MicrophoneTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(24),
+            Padding = new Padding(22),
             ColumnCount = 1,
             RowCount = 5,
             BackColor = Back
@@ -97,7 +97,7 @@ public sealed class MicrophoneTestForm : Form
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 5, 10, 0)
         };
-        b.FlatAppearance.BorderColor = Color.FromArgb(48, 62, 82);
+        AppTheme.StyleButton(b);
         return b;
     }
 
