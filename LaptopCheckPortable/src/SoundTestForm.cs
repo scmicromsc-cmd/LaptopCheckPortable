@@ -478,8 +478,8 @@ public sealed class SoundTestForm : Form
                     {
                         if (IsDisposed || !ReferenceEquals(_capture, capture)) return;
                         _capture = null;
-                        _micStart!.Enabled = true;
-                        _micStop!.Enabled = false;
+                        if (_micStart != null) _micStart.Enabled = true;
+                        if (_micStop != null) _micStop.Enabled = false;
                         _micStatus.Text = e.Exception == null
                             ? "Захват остановлен."
                             : "Ошибка микрофона: " + e.Exception.Message;
@@ -587,8 +587,8 @@ public sealed class SoundTestForm : Form
         {
             _micLevel.Value = 0;
             _micLevelText.Text = "Уровень сигнала: 0%";
-            _micStart?.Enabled = true;
-            _micStop?.Enabled = false;
+            if (_micStart != null) _micStart.Enabled = true;
+            if (_micStop != null) _micStop.Enabled = false;
             if (_micStatus != null) _micStatus.Text = "Остановлено.";
         }
     }
