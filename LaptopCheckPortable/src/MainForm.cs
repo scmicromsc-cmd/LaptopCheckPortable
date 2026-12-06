@@ -78,13 +78,13 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 4,
-            Padding = new Padding(22),
+            Padding = new Padding(18),
             BackColor = BackgroundColor
         };
 
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 160));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 152));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         Controls.Add(root);
@@ -121,7 +121,7 @@ public sealed class MainForm : Form
             AutoSize = true,
             ForeColor = Color.FromArgb(239, 68, 68),
             Font = new Font("Segoe UI Semibold", 22),
-            Margin = new Padding(-4, 0, 0, 0),
+            Margin = new Padding(-7, 0, 0, 0),
             TextAlign = ContentAlignment.MiddleCenter
         });
 
@@ -184,7 +184,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
-            Padding = new Padding(14),
+            Padding = new Padding(12),
             Margin = new Padding(0, 5, 0, 5)
         };
 
@@ -201,42 +201,64 @@ public sealed class MainForm : Form
             testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
 
         testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
 
         var testsTitle = SectionTitle("Быстрые тесты");
         testsLayout.Controls.Add(testsTitle, 0, 0);
         testsLayout.SetColumnSpan(testsTitle, 3);
 
-        testsLayout.Controls.Add(TestButton("\uE765", "Клавиатура", () =>
+        testsLayout.Controls.Add(TestButton("keyboard", "Клавиатура", () =>
         {
             using var form = new KeyboardTestForm();
             form.ShowDialog(this);
         }), 0, 1);
 
-        testsLayout.Controls.Add(TestButton("\uE7F4", "Экран", () =>
+        testsLayout.Controls.Add(TestButton("display", "Экран", () =>
         {
             using var form = new ScreenTestForm();
             form.ShowDialog(this);
         }), 1, 1);
 
-        testsLayout.Controls.Add(TestButton("\uE767", "Аудио", () =>
+        testsLayout.Controls.Add(TestButton("audio", "Аудио", () =>
         {
             using var form = new SoundTestForm();
             form.ShowDialog(this);
         }), 2, 1);
 
-        testsLayout.Controls.Add(TestButton("\uE722", "Камера", () =>
+        var bottomTests = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = PanelColor,
+            Margin = Padding.Empty
+        };
+        var cameraTest = TestButton("camera", "Камера", () =>
         {
             using var form = new CameraTestForm();
             form.ShowDialog(this);
-        }), 0, 2);
-
-        testsLayout.Controls.Add(TestButton("\uE83F", "Аккумулятор", () =>
+        });
+        var batteryTest = TestButton("battery", "Аккумулятор", () =>
         {
             using var form = new BatteryTestForm();
             form.ShowDialog(this);
-        }), 1, 2);
+        });
+        bottomTests.Controls.Add(cameraTest);
+        bottomTests.Controls.Add(batteryTest);
+
+        void AlignBottomTests()
+        {
+            int gap = 18;
+            int totalWidth = cameraTest.Width + batteryTest.Width + gap;
+            int startX = Math.Max(0, (bottomTests.ClientSize.Width - totalWidth) / 2);
+            int y = Math.Max(0, (bottomTests.ClientSize.Height - cameraTest.Height) / 2);
+            cameraTest.Location = new Point(startX, y);
+            batteryTest.Location = new Point(startX + cameraTest.Width + gap, y);
+        }
+        bottomTests.Resize += (_, _) => AlignBottomTests();
+        AlignBottomTests();
+
+        testsLayout.Controls.Add(bottomTests, 0, 2);
+        testsLayout.SetColumnSpan(bottomTests, 3);
 
         // Динамики и микрофон объединены в одном окне «Аудио».
 
@@ -447,56 +469,19 @@ public sealed class MainForm : Form
     }
 
     private static Button TestButton(
-        string glyph,
+        string iconName,
         string title,
         Action action)
     {
         var button = new Button
         {
-            Text = "",
-            AccessibleName = title,
-            Size = new Size(168, 38),
+            Size = new Size(176, 42),
             Anchor = AnchorStyles.None,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.FromArgb(35, 47, 65),
-            ForeColor = MainText,
-            Margin = new Padding(3, 3, 3, 3),
-            Cursor = Cursors.Hand,
-            TabStop = false,
-            UseVisualStyleBackColor = false
+            Margin = new Padding(2),
+            TabStop = false
         };
 
-        AppTheme.StyleButton(button);
-        button.FlatAppearance.BorderColor = Color.FromArgb(91, 112, 139);
-        button.FlatAppearance.MouseDownBackColor = Color.FromArgb(37, 99, 235);
-
-        button.Paint += (_, e) =>
-        {
-            var bounds = button.ClientRectangle;
-            using var iconFont = new Font("Segoe MDL2 Assets", 13.5f, FontStyle.Regular, GraphicsUnit.Point);
-            using var titleFont = new Font("Segoe UI Semibold", 9f, FontStyle.Regular, GraphicsUnit.Point);
-            using var format = new StringFormat
-            {
-                Alignment = StringAlignment.Center,
-                LineAlignment = StringAlignment.Center
-            };
-            var titleSize = e.Graphics.MeasureString(title, titleFont);
-            const float iconWidth = 16f;
-            const float spacing = 6f;
-            var totalWidth = titleSize.Width + spacing + iconWidth;
-            var startX = Math.Max(5f, (bounds.Width - totalWidth) / 2f);
-            var centerY = bounds.Height / 2f;
-            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-            using var iconBrush = new SolidBrush(Color.FromArgb(112, 178, 255));
-            using var titleBrush = new SolidBrush(MainText);
-            e.Graphics.DrawString(title, titleFont, titleBrush,
-                new RectangleF(startX, centerY - titleSize.Height / 2f,
-                    titleSize.Width + 4f, titleSize.Height + 2f), format);
-            e.Graphics.DrawString(glyph, iconFont, iconBrush,
-                new RectangleF(startX + titleSize.Width + spacing, centerY - 13f,
-                    iconWidth, 26f), format);
-        };
-
+        AppTheme.StyleQuickTestButton(button, title, iconName);
         button.Click += (_, _) => action();
         return button;
     }
