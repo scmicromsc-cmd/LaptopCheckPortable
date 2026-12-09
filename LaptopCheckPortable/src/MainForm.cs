@@ -683,9 +683,9 @@ public sealed class MainForm : Form
         {
             _logScroll.Visible = maxFirstLine > 0;
             _logScroll.Minimum = 0;
-            _logScroll.LargeChange = Math.Max(1, visibleLines);
+            _logScroll.LargeChange = Math.Min(visibleLines, lineCount);
             _logScroll.SmallChange = 1;
-            _logScroll.Maximum = Math.Max(0, lineCount - 1);
+            _logScroll.Maximum = Math.Max(lineCount - 1, _logScroll.LargeChange - 1);
             _logScroll.Value = Math.Min(maxFirstLine, _logScroll.Maximum - _logScroll.LargeChange + 1);
         }
         finally
