@@ -666,7 +666,8 @@ public sealed class MainForm : Form
     private void ScrollLogTo(int firstLine)
     {
         if (_syncingLogScroll || _log.IsDisposed) return;
-        int line = Math.Clamp(firstLine, 0, Math.Max(0, _log.Lines.Length - 1));
+        int lastVisualLine = Math.Max(0, _log.GetLineFromCharIndex(_log.TextLength));
+        int line = Math.Clamp(firstLine, 0, lastVisualLine);
         int charIndex = _log.GetFirstCharIndexFromLine(line);
         if (charIndex < 0) return;
         _log.SelectionStart = charIndex;
