@@ -60,7 +60,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "сц micro";
+        Text = $"сц micro — v{Application.ProductVersion} (x64)";
         MinimumSize = new Size(980, 700);
         Size = new Size(1180, 820);
         StartPosition = FormStartPosition.CenterScreen;
@@ -132,6 +132,15 @@ public sealed class MainForm : Form
             Font = new Font("Segoe UI Semibold", 22),
             Margin = new Padding(-7, 0, 0, 0),
             TextAlign = ContentAlignment.MiddleCenter
+        });
+        brand.Controls.Add(new Label
+        {
+            Text = $"v{Application.ProductVersion} · x64",
+            AutoSize = true,
+            ForeColor = SecondaryText,
+            Font = new Font("Segoe UI", 8.5f),
+            Margin = new Padding(8, 17, 0, 0),
+            TextAlign = ContentAlignment.MiddleLeft
         });
 
         var headerActions = new FlowLayoutPanel
