@@ -12,7 +12,7 @@ public sealed class MainForm : Form
     private static readonly Color PanelBorder = Color.FromArgb(48, 62, 82);
     private static readonly Color MainText = Color.FromArgb(235, 241, 249);
     private static readonly Color SecondaryText = Color.FromArgb(153, 167, 187);
-    private static readonly Color AccentColor = Color.FromArgb(34, 197, 94);
+    private static readonly Color BrandRed = Color.FromArgb(239, 68, 68);
 
     private readonly SystemInfoService _system = new();
     private readonly TemperatureService _temperatures = new();
@@ -77,7 +77,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 4,
-            Padding = new Padding(20),
+            Padding = new Padding(18),
             BackColor = BackgroundColor
         };
 
@@ -95,49 +95,79 @@ public sealed class MainForm : Form
             BackColor = BackgroundColor
         };
 
-        var title = new Label
+        var leftHeader = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Left,
+            AutoSize = true,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = BackgroundColor,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+
+        leftHeader.Controls.Add(new Label
+        {
+            Text = "сц",
+            AutoSize = false,
+            Width = 25,
+            Height = 54,
+            Font = new Font("Segoe UI Semibold", 12),
+            ForeColor = MainText,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = new Padding(0)
+        });
+
+        leftHeader.Controls.Add(new Label
+        {
+            Text = "micro",
+            AutoSize = false,
+            Width = 43,
+            Height = 54,
+            Font = new Font("Segoe UI Semibold", 12),
+            ForeColor = BrandRed,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = new Padding(0, 0, 16, 0)
+        });
+
+        leftHeader.Controls.Add(new Label
         {
             Text = "LaptopCheck",
-            Dock = DockStyle.Left,
-            Width = 235,
+            AutoSize = false,
+            Width = 190,
+            Height = 54,
             Font = new Font("Segoe UI Semibold", 21),
             ForeColor = MainText,
-            TextAlign = ContentAlignment.MiddleLeft
-        };
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = Padding.Empty
+        });
 
-        var brand = new Label
+        var headerActions = new FlowLayoutPanel
         {
-            Text = "сц micro",
-            Dock = DockStyle.Left,
-            Width = 130,
-            Font = new Font("Segoe UI Semibold", 12),
-            ForeColor = AccentColor,
-            TextAlign = ContentAlignment.MiddleLeft
-        };
-
-        var refresh = new Button
-        {
-            Text = "Обновить сведения",
             Dock = DockStyle.Right,
-            Width = 175,
-            Height = 36,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = PanelColor,
-            ForeColor = MainText,
-            Font = new Font("Segoe UI Semibold", 9),
-            Cursor = Cursors.Hand,
-            TabStop = false
+            AutoSize = true,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = BackgroundColor,
+            Padding = new Padding(0, 8, 0, 0),
+            Margin = Padding.Empty
         };
 
-        refresh.FlatAppearance.BorderColor = PanelBorder;
-        refresh.FlatAppearance.MouseOverBackColor =
-            Color.FromArgb(39, 54, 72);
+        var deviceManager = HeaderButton("Диспетчер устройств", 150);
+        deviceManager.Click += (_, _) => LaunchWindowsTool("devmgmt.msc", "Диспетчер устройств");
 
+        var diskManagement = HeaderButton("Управление дисками", 150);
+        diskManagement.Click += (_, _) => LaunchWindowsTool("diskmgmt.msc", "Управление дисками");
+
+        var refresh = HeaderButton("Обновить сведения", 165);
         refresh.Click += (_, _) => RefreshAll();
 
-        header.Controls.Add(refresh);
-        header.Controls.Add(brand);
-        header.Controls.Add(title);
+        headerActions.Controls.Add(deviceManager);
+        headerActions.Controls.Add(diskManagement);
+        headerActions.Controls.Add(refresh);
+
+        header.Controls.Add(headerActions);
+        header.Controls.Add(leftHeader);
 
         root.Controls.Add(header, 0, 0);
 
@@ -239,31 +269,16 @@ public sealed class MainForm : Form
         var bottom = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 3,
             RowCount = 1,
             BackColor = BackgroundColor,
             Padding = new Padding(0, 5, 0, 0)
         };
 
-        bottom.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 58));
-        bottom.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 42));
+        for (int i = 0; i < 3; i++)
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
 
-        var info = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = BackgroundColor
-        };
-
-        info.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 50));
-        info.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 50));
-
-        info.Controls.Add(
+        bottom.Controls.Add(
             InfoCard("Сведения о системе",
                 ("Компьютер", _device),
                 ("Windows", _os),
@@ -271,7 +286,7 @@ public sealed class MainForm : Form
                 ("Оперативная память", _ram)),
             0, 0);
 
-        info.Controls.Add(
+        bottom.Controls.Add(
             InfoCard("Оборудование",
                 ("Видеокарта", _gpu),
                 ("Накопители", _drives),
@@ -280,14 +295,13 @@ public sealed class MainForm : Form
                 ("Износ батареи", _wear)),
             1, 0);
 
-        bottom.Controls.Add(info, 0, 0);
-
         var logCard = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
             Padding = new Padding(14),
-            Margin = new Padding(8, 0, 0, 0)
+            Margin = new Padding(6),
+            BorderStyle = BorderStyle.FixedSingle
         };
 
         var logTitle = new Label
@@ -295,15 +309,16 @@ public sealed class MainForm : Form
             Text = "Состояние диагностики",
             Dock = DockStyle.Top,
             Height = 30,
-            Font = new Font("Segoe UI Semibold", 11),
+            Font = new Font("Segoe UI Semibold", 10),
             ForeColor = MainText,
             TextAlign = ContentAlignment.MiddleLeft
         };
 
+        _log.Margin = Padding.Empty;
         logCard.Controls.Add(_log);
         logCard.Controls.Add(logTitle);
 
-        bottom.Controls.Add(logCard, 1, 0);
+        bottom.Controls.Add(logCard, 2, 0);
         root.Controls.Add(bottom, 0, 3);
     }
 
@@ -313,8 +328,9 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
-            Margin = new Padding(0, 0, 8, 0),
-            Padding = new Padding(12)
+            Margin = new Padding(6),
+            Padding = new Padding(14),
+            BorderStyle = BorderStyle.FixedSingle
         };
 
         var heading = new Label
@@ -346,9 +362,10 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
-            Margin = new Padding(0, 0, 7, 0),
-            Padding = new Padding(12),
-            AutoScroll = true
+            Margin = new Padding(6),
+            Padding = new Padding(14),
+            AutoScroll = true,
+            BorderStyle = BorderStyle.FixedSingle
         };
 
         var table = new TableLayoutPanel
@@ -435,6 +452,41 @@ public sealed class MainForm : Form
             ForeColor = MainText,
             TextAlign = ContentAlignment.MiddleLeft
         };
+    }
+
+    private static Button HeaderButton(string title, int width)
+    {
+        var button = new Button
+        {
+            Text = title,
+            Width = width,
+            Height = 36,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = PanelColor,
+            ForeColor = MainText,
+            Font = new Font("Segoe UI Semibold", 8.5f),
+            Cursor = Cursors.Hand,
+            TabStop = false,
+            Margin = new Padding(0, 0, 8, 0)
+        };
+
+        button.FlatAppearance.BorderColor = PanelBorder;
+        button.FlatAppearance.MouseOverBackColor = Color.FromArgb(39, 54, 72);
+        return button;
+    }
+
+    private void LaunchWindowsTool(string command, string displayName)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(command) { UseShellExecute = true });
+            Log($"Открыт инструмент Windows: {displayName}.");
+        }
+        catch (Exception ex)
+        {
+            Log($"Не удалось открыть «{displayName}»: {ex.Message}");
+            ShowInfo(displayName, "Не удалось запустить инструмент Windows. Подробности записаны в журнал.");
+        }
     }
 
     private static Button TestButton(
