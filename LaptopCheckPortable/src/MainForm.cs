@@ -303,7 +303,7 @@ public sealed class MainForm : Form
         _log.Margin = Padding.Empty;
         _log.TextChanged += (_, _) => SyncLogScroll();
         _log.Resize += (_, _) => SyncLogScroll();
-        _log.MouseWheel += (_, _) => BeginInvoke(new Action(SyncLogScroll));
+        _log.MouseWheel += (_, _) => BeginInvoke(new Action(() => SyncLogScroll()));
         _logScroll.ValueChanged += (_, _) => ScrollLogTo(_logScroll.Value);
         logCard.Controls.Add(_log);
         logCard.Controls.Add(_logScroll);
