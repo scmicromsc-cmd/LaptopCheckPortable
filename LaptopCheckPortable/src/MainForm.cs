@@ -60,7 +60,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = $"сц micro — v{Application.ProductVersion} (x64)";
+        Text = "сц micro";
         MinimumSize = new Size(980, 700);
         Size = new Size(1180, 820);
         StartPosition = FormStartPosition.CenterScreen;
@@ -86,7 +86,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 5,
             Padding = new Padding(18),
             BackColor = BackgroundColor
         };
@@ -95,6 +95,7 @@ public sealed class MainForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 152));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
 
         Controls.Add(root);
 
@@ -133,16 +134,6 @@ public sealed class MainForm : Form
             Margin = new Padding(-7, 0, 0, 0),
             TextAlign = ContentAlignment.MiddleCenter
         });
-        brand.Controls.Add(new Label
-        {
-            Text = $"v{Application.ProductVersion} · x64",
-            AutoSize = true,
-            ForeColor = SecondaryText,
-            Font = new Font("Segoe UI", 8.5f),
-            Margin = new Padding(8, 17, 0, 0),
-            TextAlign = ContentAlignment.MiddleLeft
-        });
-
         var headerActions = new FlowLayoutPanel
         {
             Dock = DockStyle.Right, AutoSize = true, WrapContents = false,
@@ -321,6 +312,28 @@ public sealed class MainForm : Form
 
         bottom.Controls.Add(logCard, 2, 0);
         root.Controls.Add(bottom, 0, 3);
+
+        var footer = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = BackgroundColor,
+            Margin = Padding.Empty
+        };
+        var assemblyVersion = typeof(MainForm).Assembly.GetName().Version;
+        var shortVersion = assemblyVersion is null
+            ? "v0.1.0 · x64"
+            : $"v{assemblyVersion.Major}.{assemblyVersion.Minor}.{Math.Max(0, assemblyVersion.Build)} · x64";
+        var versionLabel = new Label
+        {
+            Text = shortVersion,
+            Dock = DockStyle.Right,
+            Width = 120,
+            ForeColor = SecondaryText,
+            Font = new Font("Segoe UI", 8.5f),
+            TextAlign = ContentAlignment.MiddleRight
+        };
+        footer.Controls.Add(versionLabel);
+        root.Controls.Add(footer, 0, 4);
     }
 
     private static Panel MetricCard(string name, Label value)
