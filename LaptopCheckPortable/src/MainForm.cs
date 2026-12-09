@@ -36,7 +36,7 @@ public sealed class MainForm : Form
     {
         Multiline = true,
         ReadOnly = true,
-        ScrollBars = ScrollBars.Vertical,
+        ScrollBars = ScrollBars.None,
         Dock = DockStyle.Fill,
         BorderStyle = BorderStyle.None,
         BackColor = PanelColor,
@@ -44,6 +44,19 @@ public sealed class MainForm : Form
         Font = new Font("Consolas", 9),
         WordWrap = true
     };
+
+    private readonly VScrollBar _logScroll = new()
+    {
+        Dock = DockStyle.Right,
+        Width = 8,
+        Visible = false,
+        Minimum = 0,
+        Maximum = 0,
+        SmallChange = 1,
+        LargeChange = 1
+    };
+
+    private bool _syncingLogScroll;
 
     private readonly System.Windows.Forms.Timer _timer = new()
     {
@@ -315,7 +328,13 @@ public sealed class MainForm : Form
         };
 
         _log.Margin = Padding.Empty;
+        _log.TextChanged += (_, _) => SyncLogScroll();
+        _log.Resize += (_, _) => SyncLogScroll();
+        _log.MouseWheel += (_, _) => BeginInvoke(new Action(SyncLogScroll));
+        _logScroll.ValueChanged += (_, _) => ScrollLogTo(_logScroll.Value);
+
         logCard.Controls.Add(_log);
+        logCard.Controls.Add(_logScroll);
         logCard.Controls.Add(logTitle);
 
         bottom.Controls.Add(logCard, 2, 0);
@@ -647,6 +666,48 @@ public sealed class MainForm : Form
     {
         _log.AppendText(
             $"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+        SyncLogScroll();
+    }
+
+    private void SyncLogScroll()
+    {
+        if (_log.IsDisposed || _logScroll.IsDisposed)
+            return;
+
+        var lineCount = Math.Max(1, _log.Lines.Length);
+        var visibleLines = Math.Max(1, _log.ClientSize.Height / Math.Max(1, _log.Font.Height));
+        var maxFirstLine = Math.Max(0, lineCount - visibleLines);
+
+        _syncingLogScroll = true;
+        try
+        {
+            _logScroll.Visible = maxFirstLine > 0;
+            _logScroll.Minimum = 0;
+            _logScroll.LargeChange = Math.Max(1, visibleLines);
+            _logScroll.SmallChange = 1;
+            _logScroll.Maximum = Math.Max(0, lineCount - 1);
+            _logScroll.Value = Math.Min(maxFirstLine, _logScroll.Maximum - _logScroll.LargeChange + 1);
+        }
+        finally
+        {
+            _syncingLogScroll = false;
+        }
+    }
+
+    private void ScrollLogTo(int firstLine)
+    {
+        if (_syncingLogScroll || _log.IsDisposed)
+            return;
+
+        var line = Math.Clamp(firstLine, 0, Math.Max(0, _log.Lines.Length - 1));
+        var charIndex = _log.GetFirstCharIndexFromLine(line);
+        if (charIndex < 0)
+            return;
+
+        _log.SelectionStart = charIndex;
+        _log.SelectionLength = 0;
+        _log.ScrollToCaret();
+        BeginInvoke(new Action(SyncLogScroll));
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
