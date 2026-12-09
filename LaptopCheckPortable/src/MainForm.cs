@@ -35,7 +35,7 @@ public sealed class MainForm : Form
     {
         Multiline = true,
         ReadOnly = true,
-        ScrollBars = ScrollBars.Vertical,
+        ScrollBars = ScrollBars.None,
         Dock = DockStyle.Fill,
         BorderStyle = BorderStyle.None,
         BackColor = PanelColor,
@@ -43,6 +43,15 @@ public sealed class MainForm : Form
         Font = new Font("Consolas", 9),
         WordWrap = true
     };
+
+    private readonly VScrollBar _logScroll = new()
+    {
+        Dock = DockStyle.Right, Width = 8, Visible = false,
+        Minimum = 0, Maximum = 0, SmallChange = 1, LargeChange = 1,
+        TabStop = false
+    };
+
+    private bool _syncingLogScroll;
 
     private readonly System.Windows.Forms.Timer _timer = new()
     {
@@ -125,26 +134,25 @@ public sealed class MainForm : Form
             TextAlign = ContentAlignment.MiddleCenter
         });
 
-        var refresh = new Button
+        var headerActions = new FlowLayoutPanel
         {
-            Text = "Обновить сведения",
-            Dock = DockStyle.Right,
-            Width = 158,
-            Height = 34,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = PanelColor,
-            ForeColor = MainText,
-            Font = new Font("Segoe UI Semibold", 9),
-            Cursor = Cursors.Hand,
-            TabStop = false
+            Dock = DockStyle.Right, AutoSize = true, WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = BackgroundColor, Padding = new Padding(0, 9, 0, 0),
+            Margin = Padding.Empty
         };
 
-        AppTheme.StyleButton(refresh);
-        refresh.Font = new Font("Segoe UI Semibold", 9);
-
+        var deviceManager = HeaderActionButton("Диспетчер устройств", 150);
+        deviceManager.Click += (_, _) => LaunchWindowsTool("devmgmt.msc", "Диспетчер устройств");
+        var diskManagement = HeaderActionButton("Управление дисками", 150);
+        diskManagement.Click += (_, _) => LaunchWindowsTool("diskmgmt.msc", "Управление дисками");
+        var refresh = HeaderActionButton("Обновить сведения", 158);
         refresh.Click += (_, _) => RefreshAll();
 
-        header.Controls.Add(refresh);
+        headerActions.Controls.Add(deviceManager);
+        headerActions.Controls.Add(diskManagement);
+        headerActions.Controls.Add(refresh);
+        header.Controls.Add(headerActions);
         header.Controls.Add(brand);
         void AlignBrand()
         {
@@ -266,75 +274,43 @@ public sealed class MainForm : Form
         testsCard.Controls.Add(testsLayout);
         root.Controls.Add(testsCard, 0, 2);
 
-        // Нижняя часть: информация и журнал
+        // Нижняя часть: три одинаковые по геометрии карточки
         var bottom = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = BackgroundColor,
-            Padding = new Padding(0, 5, 0, 0)
+            Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1,
+            BackColor = BackgroundColor, Padding = new Padding(0, 5, 0, 0)
         };
+        for (int i = 0; i < 3; i++)
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
 
-        bottom.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 58));
-        bottom.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 42));
+        bottom.Controls.Add(InfoCard("Сведения о системе",
+            ("Компьютер", _device), ("Windows", _os),
+            ("Процессор", _cpu), ("Оперативная память", _ram)), 0, 0);
 
-        var info = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = BackgroundColor
-        };
+        bottom.Controls.Add(InfoCard("Оборудование",
+            ("Видеокарта", _gpu), ("Накопители", _drives),
+            ("Экран", _display), ("Аккумулятор", _battery),
+            ("Износ батареи", _wear)), 1, 0);
 
-        info.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 50));
-        info.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 50));
-
-        info.Controls.Add(
-            InfoCard("Сведения о системе",
-                ("Компьютер", _device),
-                ("Windows", _os),
-                ("Процессор", _cpu),
-                ("Оперативная память", _ram)),
-            0, 0);
-
-        info.Controls.Add(
-            InfoCard("Оборудование",
-                ("Видеокарта", _gpu),
-                ("Накопители", _drives),
-                ("Экран", _display),
-                ("Аккумулятор", _battery),
-                ("Износ батареи", _wear)),
-            1, 0);
-
-        bottom.Controls.Add(info, 0, 0);
-
-        var logCard = new Panel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = PanelColor,
-            Padding = new Padding(14),
-            Margin = new Padding(8, 0, 0, 0)
-        };
-
+        var logCard = CreateBottomCard();
         var logTitle = new Label
         {
-            Text = "Состояние диагностики",
-            Dock = DockStyle.Top,
-            Height = 30,
-            Font = new Font("Segoe UI Semibold", 11),
-            ForeColor = MainText,
+            Text = "Состояние диагностики", Dock = DockStyle.Top, Height = 30,
+            Font = new Font("Segoe UI Semibold", 10), ForeColor = MainText,
             TextAlign = ContentAlignment.MiddleLeft
         };
 
+        _log.Margin = Padding.Empty;
+        _log.TextChanged += (_, _) => SyncLogScroll();
+        _log.Resize += (_, _) => SyncLogScroll();
+        _log.MouseWheel += (_, _) => BeginInvoke(new Action(SyncLogScroll));
+        _logScroll.ValueChanged += (_, _) => ScrollLogTo(_logScroll.Value);
         logCard.Controls.Add(_log);
+        logCard.Controls.Add(_logScroll);
         logCard.Controls.Add(logTitle);
+        AppTheme.ApplyDarkScrollBars(_logScroll);
 
-        bottom.Controls.Add(logCard, 1, 0);
+        bottom.Controls.Add(logCard, 2, 0);
         root.Controls.Add(bottom, 0, 3);
     }
 
@@ -369,18 +345,22 @@ public sealed class MainForm : Form
         return panel;
     }
 
+    private static Panel CreateBottomCard()
+    {
+        return new Panel
+        {
+            Dock = DockStyle.Fill, BackColor = PanelColor,
+            Margin = new Padding(6), Padding = new Padding(14),
+            BorderStyle = BorderStyle.FixedSingle
+        };
+    }
+
     private static Panel InfoCard(
         string title,
         params (string Name, Label Value)[] rows)
     {
-        var panel = new Panel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = PanelColor,
-            Margin = new Padding(0, 0, 7, 0),
-            Padding = new Padding(12),
-            AutoScroll = true
-        };
+        var panel = CreateBottomCard();
+        panel.AutoScroll = true;
 
         var table = new TableLayoutPanel
         {
@@ -394,7 +374,7 @@ public sealed class MainForm : Form
         };
 
         table.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Absolute, 112));
+            new ColumnStyle(SizeType.Absolute, 100));
         table.ColumnStyles.Add(
             new ColumnStyle(SizeType.Percent, 100));
 
@@ -422,7 +402,7 @@ public sealed class MainForm : Form
                 Text = rows[i].Name,
                 ForeColor = SecondaryText,
                 AutoSize = true,
-                MaximumSize = new Size(108, 0),
+                MaximumSize = new Size(96, 0),
                 Margin = new Padding(0, 5, 5, 7),
                 TextAlign = ContentAlignment.TopLeft
             };
@@ -431,7 +411,7 @@ public sealed class MainForm : Form
             value.Dock = DockStyle.None;
             value.AutoSize = true;
             value.AutoEllipsis = false;
-            value.MaximumSize = new Size(260, 0);
+            value.MaximumSize = new Size(175, 0);
             value.Font = new Font("Segoe UI", 8.5f);
             value.ForeColor = MainText;
             value.Margin = new Padding(0, 5, 0, 7);
@@ -467,6 +447,32 @@ public sealed class MainForm : Form
             ForeColor = MainText,
             TextAlign = ContentAlignment.MiddleLeft
         };
+    }
+
+    private static Button HeaderActionButton(string title, int width)
+    {
+        var button = new Button
+        {
+            Text = title, Width = width, Height = 36,
+            Margin = new Padding(0, 0, 8, 0), TabStop = false
+        };
+        AppTheme.StyleButton(button);
+        button.Font = new Font("Segoe UI Semibold", 8.5f);
+        return button;
+    }
+
+    private void LaunchWindowsTool(string command, string displayName)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(command) { UseShellExecute = true });
+            Log($"Открыт инструмент Windows: {displayName}.");
+        }
+        catch (Exception ex)
+        {
+            Log($"Не удалось открыть «{displayName}»: {ex.Message}");
+            ShowInfo(displayName, "Не удалось запустить инструмент Windows. Подробности записаны в журнале.");
+        }
     }
 
     private static Button TestButton(
@@ -629,8 +635,43 @@ public sealed class MainForm : Form
 
     private void Log(string message)
     {
-        _log.AppendText(
-            $"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+        _log.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+        SyncLogScroll(scrollToEnd: true);
+    }
+
+    private void SyncLogScroll(bool scrollToEnd = false)
+    {
+        if (_log.IsDisposed || _logScroll.IsDisposed || !_log.IsHandleCreated) return;
+        int lineCount = Math.Max(1, _log.GetLineFromCharIndex(_log.TextLength) + 1);
+        int visibleLines = Math.Max(1, _log.ClientSize.Height / Math.Max(1, _log.Font.Height));
+        int maxFirstLine = Math.Max(0, lineCount - visibleLines);
+        int firstChar = _log.GetCharIndexFromPosition(new Point(1, 1));
+        int currentFirstLine = firstChar >= 0 ? _log.GetLineFromCharIndex(firstChar) : maxFirstLine;
+
+        _syncingLogScroll = true;
+        try
+        {
+            _logScroll.Visible = maxFirstLine > 0;
+            _logScroll.Minimum = 0;
+            _logScroll.SmallChange = 1;
+            _logScroll.LargeChange = Math.Min(visibleLines, Math.Max(1, lineCount));
+            _logScroll.Maximum = Math.Max(0, lineCount - 1);
+            int effectiveMax = Math.Max(0, _logScroll.Maximum - _logScroll.LargeChange + 1);
+            int target = scrollToEnd ? maxFirstLine : Math.Clamp(currentFirstLine, 0, maxFirstLine);
+            _logScroll.Value = Math.Clamp(target, 0, effectiveMax);
+        }
+        finally { _syncingLogScroll = false; }
+    }
+
+    private void ScrollLogTo(int firstLine)
+    {
+        if (_syncingLogScroll || _log.IsDisposed) return;
+        int line = Math.Clamp(firstLine, 0, Math.Max(0, _log.Lines.Length - 1));
+        int charIndex = _log.GetFirstCharIndexFromLine(line);
+        if (charIndex < 0) return;
+        _log.SelectionStart = charIndex;
+        _log.SelectionLength = 0;
+        _log.ScrollToCaret();
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
