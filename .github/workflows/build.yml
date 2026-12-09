@@ -69,3 +69,4 @@ jobs:
           name: LaptopCheck-v${{ steps.version.outputs.value }}-win-x64
           path: publish/LaptopCheck-v${{ steps.version.outputs.value }}-win-x64.zip
           if-no-files-found: error
+          retention-days: 14
