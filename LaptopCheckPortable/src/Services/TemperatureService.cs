@@ -1,4 +1,5 @@
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.PawnIo;
 
 namespace LaptopCheck.Services;
 
@@ -22,10 +23,13 @@ public sealed class TemperatureService : IDisposable
     {
         get
         {
-            if (!_opened)
-                return "LibreHardwareMonitor не открыл доступ к датчикам. " + _openError;
+            var lines = new List<string> { GetPawnIoStatus() };
 
-            var lines = new List<string>();
+            if (!_opened)
+            {
+                lines.Add("LibreHardwareMonitor не открыл доступ к датчикам. " + _openError);
+                return string.Join(" || ", lines);
+            }
             foreach (var hardware in _computer.Hardware)
                 AppendHardwareDiagnostic(hardware, lines, 0);
 
@@ -35,6 +39,20 @@ public sealed class TemperatureService : IDisposable
             return lines.Count == 0
                 ? "Устройства не перечислены."
                 : string.Join(" || ", lines);
+        }
+    }
+
+    private static string GetPawnIoStatus()
+    {
+        try
+        {
+            return PawnIo.IsInstalled
+                ? $"PawnIO: зарегистрирован в Windows, версия {PawnIo.Version}"
+                : "PawnIO: не зарегистрирован в Windows. Низкоуровневое чтение температур CPU может быть недоступно.";
+        }
+        catch (Exception ex)
+        {
+            return "PawnIO: не удалось проверить состояние — " + ex.GetType().Name + ": " + ex.Message;
         }
     }
 
