@@ -1,4 +1,5 @@
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.KernelDriver;
 
 namespace LaptopCheck.Services;
 
@@ -42,6 +43,9 @@ public sealed class TemperatureService : IDisposable
     {
         try
         {
+            // Не используем устаревший WinRing0 из прежней версии библиотеки.
+            // PawnIO — поддерживаемый драйвер LibreHardwareMonitor.
+            HardwareDriver.Kind = HardwareDriverKind.PawnIo;
             _computer.Open();
             _opened = true;
         }
