@@ -1,5 +1,4 @@
-
-name: Build LaptopCheck Portable # PR validation - compile fix verification
+name: Build LaptopCheck Portable (x64)
 
 on:
   workflow_dispatch:
@@ -22,15 +21,8 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.rid }}
+    name: Build win-x64
     runs-on: windows-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        rid:
-          - win-x64
-          - win-x86
 
     steps:
       - name: Get source code
@@ -41,21 +33,39 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Publish portable application
+      - name: Read application version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content 'LaptopCheckPortable/src/LaptopCheckPortable.csproj'
+          $version = [string]$project.Project.PropertyGroup.Version
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            throw 'Version is not defined in LaptopCheckPortable.csproj'
+          }
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Publish portable x64 application
         run: >
           dotnet publish
           LaptopCheckPortable/src/LaptopCheckPortable.csproj
           --configuration Release
-          --runtime ${{ matrix.rid }}
+          --runtime win-x64
           --self-contained true
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true
-          --output publish/${{ matrix.rid }}
+          --output publish/win-x64
 
-      - name: Upload application
+      - name: Create versioned ZIP
+        shell: pwsh
+        run: |
+          $archive = "publish/LaptopCheck-v${{ steps.version.outputs.value }}-win-x64.zip"
+          Compress-Archive -Path 'publish/win-x64/*' -DestinationPath $archive -CompressionLevel Optimal
+          if (!(Test-Path $archive)) { throw 'ZIP archive was not created' }
+
+      - name: Upload versioned application
         uses: actions/upload-artifact@v4
         with:
-          name: LaptopCheck-${{ matrix.rid }}
-          path: publish/${{ matrix.rid }}/
+          name: LaptopCheck-v${{ steps.version.outputs.value }}-win-x64
+          path: publish/LaptopCheck-v${{ steps.version.outputs.value }}-win-x64.zip
           if-no-files-found: error
