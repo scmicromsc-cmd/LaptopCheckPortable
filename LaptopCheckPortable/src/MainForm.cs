@@ -88,8 +88,8 @@ public sealed class MainForm : Form
 
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
         // The temperature cards and quick-test area share one height.
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 192));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 192));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 208));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 208));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         Controls.Add(root);
