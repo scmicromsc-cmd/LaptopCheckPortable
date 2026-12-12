@@ -42,9 +42,13 @@ public sealed class DiskHealthService
                     continue;
 
                 var counters = ReadCounters(disk);
-                int? diskTemperature = counters.Temperature ??
+                var nvme = bus == 17
+                    ? NvmeSmartReader.Read(ReadInt(disk["DeviceId"], -1))
+                    : null;
+                int? diskTemperature = counters.Temperature ?? nvme?.Temperature ??
                     FindTemperature(temperatureReadings, ReadText(disk["FriendlyName"], ""), ReadText(disk["Model"], ""));
                 ulong size = ReadUlong(disk["Size"]) ?? 0;
+                string details = BuildDetails(counters.Details, nvme);
 
                 result.Add(new DiskHealthInfo(
                     ReadText(disk["FriendlyName"], ReadText(disk["Model"], "Накопитель")),
@@ -54,16 +58,47 @@ public sealed class DiskHealthService
                     size > 0 ? FormatBytes(size) : "Нет данных",
                     HealthText(ReadInt(disk["HealthStatus"], 5)),
                     diskTemperature,
-                    counters?.TemperatureMax,
-                    counters?.Wear,
-                    counters?.PowerOnHours,
-                    counters?.ReadErrorsTotal,
-                    counters?.WriteErrorsTotal,
-                    counters?.Details ?? "Windows не предоставила счётчики надёжности для этого накопителя"));
+                    counters.TemperatureMax,
+                    nvme?.Wear ?? counters.Wear,
+                    nvme?.PowerOnHours ?? counters.PowerOnHours,
+                    counters.ReadErrorsTotal,
+                    counters.WriteErrorsTotal,
+                    details));
             }
         }
 
         return result;
+    }
+
+    private static string BuildDetails(string windowsDetails, NvmeSmartData? nvme)
+    {
+        if (nvme is null)
+            return windowsDetails;
+
+        static string FormatTerabytes(ulong? units)
+        {
+            if (!units.HasValue)
+                return "нет данных";
+
+            double terabytes = units.Value * 512_000d / 1_000_000_000_000d;
+            return $"{terabytes:0.##} ТБ";
+        }
+
+        var parts = new List<string>
+        {
+            "NVMe SMART напрямую",
+            $"прочитано {FormatTerabytes(nvme.DataUnitsRead)}",
+            $"записано {FormatTerabytes(nvme.DataUnitsWritten)}",
+            $"ошибки носителя {nvme.MediaErrors?.ToString("N0") ?? "нет данных"}",
+            $"записи журнала ошибок {nvme.ErrorLogEntries?.ToString("N0") ?? "нет данных"}",
+            $"циклы питания {nvme.PowerCycles?.ToString("N0") ?? "нет данных"}",
+            $"аварийные отключения {nvme.UnsafeShutdowns?.ToString("N0") ?? "нет данных"}"
+        };
+
+        if (nvme.CriticalWarning != 0)
+            parts.Add($"критическое предупреждение 0x{nvme.CriticalWarning:X2}");
+
+        return string.Join("; ", parts);
     }
 
     private static CounterValues ReadCounters(ManagementObject disk)
