@@ -143,7 +143,7 @@ public sealed class SoundTestForm : Form
         deviceRow.Controls.Add(MakeLabel("Устройство вывода"), 0, 0);
 
         _devices.Dock = DockStyle.Fill;
-        _devices.Margin = new Padding(0, 5, 0, 5);
+        _devices.Margin = new Padding(0, 3, 0, 3);
         _devices.SelectedIndexChanged += (_, _) => BuildChannelButtons();
         deviceRow.Controls.Add(_devices, 1, 0);
         root.Controls.Add(deviceRow, 0, 1);
@@ -401,7 +401,7 @@ public sealed class SoundTestForm : Form
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         deviceRow.Controls.Add(MakeLabel("Устройство ввода"), 0, 0);
         _captureDevices.Dock = DockStyle.Fill;
-        _captureDevices.Margin = new Padding(0, 5, 0, 5);
+        _captureDevices.Margin = new Padding(0, 3, 0, 3);
         deviceRow.Controls.Add(_captureDevices, 1, 0);
         layout.Controls.Add(deviceRow, 0, 1);
 
