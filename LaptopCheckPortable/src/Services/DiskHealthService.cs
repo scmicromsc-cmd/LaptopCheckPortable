@@ -13,8 +13,6 @@ public sealed record DiskHealthInfo(
     int? TemperatureMax,
     int? Wear,
     ulong? PowerOnHours,
-    ulong? ReadErrorsTotal,
-    ulong? WriteErrorsTotal,
     string Details);
 
 public sealed class DiskHealthService
@@ -61,8 +59,6 @@ public sealed class DiskHealthService
                     counters.TemperatureMax,
                     nvme?.Wear ?? counters.Wear,
                     nvme?.PowerOnHours ?? counters.PowerOnHours,
-                    counters.ReadErrorsTotal,
-                    counters.WriteErrorsTotal,
                     details));
             }
         }
@@ -123,8 +119,6 @@ public sealed class DiskHealthService
                         ReadIntNullable(counter["TemperatureMax"]),
                         ReadIntNullable(counter["Wear"]),
                         ReadUlong(counter["PowerOnHours"]),
-                        ReadUlong(counter["ReadErrorsTotal"]) ?? ReadUlong(counter["ReadErrorsUncorrected"]),
-                        ReadUlong(counter["WriteErrorsTotal"]) ?? ReadUlong(counter["WriteErrorsUncorrected"]),
                         "Счётчики получены из Windows Storage");
                 }
             }
@@ -134,7 +128,7 @@ public sealed class DiskHealthService
             // Некоторые контроллеры и драйверы не предоставляют этот набор данных.
         }
 
-        return new CounterValues(null, null, null, null, null, null,
+        return new CounterValues(null, null, null, null,
             "Windows не предоставила SMART-счётчики; температура проверена через LibreHardwareMonitor");
     }
 
@@ -236,7 +230,5 @@ public sealed class DiskHealthService
         int? TemperatureMax,
         int? Wear,
         ulong? PowerOnHours,
-        ulong? ReadErrorsTotal,
-        ulong? WriteErrorsTotal,
         string Details);
 }
