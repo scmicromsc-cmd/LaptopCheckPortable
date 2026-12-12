@@ -398,7 +398,7 @@ public sealed class MainForm : Form
         root.Controls.Add(bottom, 0, 3);
     }
 
-    private static Panel MetricCard(string name, Label value)
+    private Panel MetricCard(string name, Label value)
     {
         var panel = new Panel
         {
