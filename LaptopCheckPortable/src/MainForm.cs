@@ -30,6 +30,7 @@ public sealed class MainForm : Form
     private readonly Label _pchTemp = ValueLabel("Нет данных");
     private readonly Label _diskTemp = ValueLabel("Нет данных");
     private string _lastCpuDiagnostic = "";
+    private IReadOnlyList<TemperatureService.TemperatureReading> _lastTemperatureReadings = Array.Empty<TemperatureService.TemperatureReading>();
     private bool _updatingLogScrollBar;
 
     private readonly TextBox _log = new()
@@ -307,7 +308,7 @@ public sealed class MainForm : Form
         });
         var smartTest = TestButton("storage", "SMART дисков", () =>
         {
-            using var form = new DiskHealthForm();
+            using var form = new DiskHealthForm(() => _lastTemperatureReadings);
             form.ShowDialog(this);
         });
         bottomTests.Controls.Add(cameraTest);
@@ -628,6 +629,7 @@ public sealed class MainForm : Form
         try
         {
             var values = _temperatures.ReadTemperatures();
+            _lastTemperatureReadings = values;
 
             var cpuSensors = values
                 .Where(x => x.Kind.Contains("Cpu", StringComparison.OrdinalIgnoreCase))
