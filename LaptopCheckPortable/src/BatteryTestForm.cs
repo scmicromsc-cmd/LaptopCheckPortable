@@ -17,8 +17,8 @@ public sealed class BatteryTestForm : Form
     public BatteryTestForm()
     {
         Text = "сц micro — проверка аккумулятора";
-        Size = new Size(640, 390);
-        MinimumSize = new Size(540, 320);
+        Size = new Size(600, 360);
+        MinimumSize = new Size(520, 300);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
         ForeColor = TextColor;
@@ -33,23 +33,23 @@ public sealed class BatteryTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(18),
+            Padding = new Padding(14),
             ColumnCount = 1,
             RowCount = 5,
             BackColor = Back
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         Controls.Add(root);
 
         root.Controls.Add(new Label
         {
             Text = "Состояние аккумулятора",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI Semibold", 16),
+            Font = new Font("Segoe UI Semibold", 15),
             ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
@@ -79,9 +79,9 @@ public sealed class BatteryTestForm : Form
         label.Dock = DockStyle.Fill;
         label.BackColor = Panel;
         label.ForeColor = TextColor;
-        label.Font = new Font("Segoe UI Semibold", 11);
+        label.Font = new Font("Segoe UI Semibold", 10.5f);
         label.TextAlign = ContentAlignment.MiddleLeft;
-        label.Padding = new Padding(14, 0, 10, 0);
+        label.Padding = new Padding(12, 0, 8, 0);
     }
 
     private static Button MakeButton(string caption)

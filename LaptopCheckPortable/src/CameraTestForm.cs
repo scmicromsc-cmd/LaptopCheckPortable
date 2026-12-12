@@ -14,8 +14,8 @@ public sealed class CameraTestForm : Form
     public CameraTestForm()
     {
         Text = "сц micro — проверка камеры";
-        Size = new Size(640, 430);
-        MinimumSize = new Size(540, 340);
+        Size = new Size(600, 390);
+        MinimumSize = new Size(520, 320);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
         ForeColor = TextColor;
@@ -31,22 +31,22 @@ public sealed class CameraTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(18),
+            Padding = new Padding(14),
             ColumnCount = 1,
             RowCount = 4,
             BackColor = Back
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         Controls.Add(root);
 
         root.Controls.Add(new Label
         {
             Text = "Обнаружение камер",
             Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI Semibold", 16),
+            Font = new Font("Segoe UI Semibold", 15),
             ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);

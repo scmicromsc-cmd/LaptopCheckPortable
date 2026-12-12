@@ -53,8 +53,8 @@ public sealed class MainForm : Form
     public MainForm()
     {
         Text = $"сц micro    |    Версия {Application.ProductVersion.Split('+')[0]}";
-        MinimumSize = new Size(980, 700);
-        Size = new Size(1180, 820);
+        MinimumSize = new Size(960, 640);
+        Size = new Size(1080, 700);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = BackgroundColor;
         ForeColor = MainText;
@@ -82,13 +82,13 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 4,
-            Padding = new Padding(18),
+            Padding = new Padding(14),
             BackColor = BackgroundColor
         };
 
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 152));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 132));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         Controls.Add(root);
@@ -214,8 +214,8 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
-            Padding = new Padding(12),
-            Margin = new Padding(4)
+            Padding = new Padding(10),
+            Margin = new Padding(3)
         };
 
         var testsLayout = new TableLayoutPanel
@@ -231,9 +231,9 @@ public sealed class MainForm : Form
         for (int i = 0; i < 3; i++)
             testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
 
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
 
         var testsTitle = SectionTitle("Быстрые тесты");
         testsLayout.Controls.Add(testsTitle, 0, 0);
@@ -380,8 +380,8 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
-            Margin = new Padding(4),
-            Padding = new Padding(12)
+            Margin = new Padding(3),
+            Padding = new Padding(10)
         };
 
         var heading = new Label
@@ -414,7 +414,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
             Margin = new Padding(4),
-            Padding = new Padding(12),
+            Padding = new Padding(10),
             AutoScroll = true
         };
 
@@ -512,7 +512,7 @@ public sealed class MainForm : Form
     {
         var button = new Button
         {
-            Size = new Size(176, 42),
+            Size = new Size(164, 38),
             Anchor = AnchorStyles.None,
             Margin = new Padding(2),
             TabStop = false

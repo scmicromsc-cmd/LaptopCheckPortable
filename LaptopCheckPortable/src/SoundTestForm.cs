@@ -43,8 +43,8 @@ public sealed class SoundTestForm : Form
     public SoundTestForm()
     {
         Text = "сц micro — Аудио";
-        Size = new Size(760, 560);
-        MinimumSize = new Size(620, 440);
+        Size = new Size(700, 480);
+        MinimumSize = new Size(600, 400);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
         ForeColor = TextColor;
@@ -80,8 +80,8 @@ public sealed class SoundTestForm : Form
         var tabs = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 52,
-            Padding = new Padding(18, 7, 0, 5),
+            Height = 46,
+            Padding = new Padding(14, 6, 0, 4),
             Margin = Padding.Empty,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
@@ -109,16 +109,16 @@ public sealed class SoundTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(18, 8, 18, 14),
+            Padding = new Padding(14, 6, 14, 10),
             ColumnCount = 1,
             RowCount = 5,
             BackColor = Back
         };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         page.Controls.Add(root);
 
         root.Controls.Add(new Label
@@ -138,7 +138,7 @@ public sealed class SoundTestForm : Form
             BackColor = Back,
             Margin = Padding.Empty
         };
-        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
+        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 132));
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         deviceRow.Controls.Add(MakeLabel("Устройство вывода"), 0, 0);
 
@@ -158,7 +158,7 @@ public sealed class SoundTestForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = Panel,
-            Padding = new Padding(10),
+            Padding = new Padding(8),
             Margin = new Padding(0, 2, 0, 2),
             AutoScroll = true
         };
@@ -168,7 +168,7 @@ public sealed class SoundTestForm : Form
         {
             Text = "Выберите динамик для короткого тестового сигнала",
             Dock = DockStyle.Top,
-            Height = 30,
+            Height = 26,
             ForeColor = TextColor,
             Font = new Font("Segoe UI Semibold", 9.25f),
             TextAlign = ContentAlignment.MiddleLeft
@@ -267,8 +267,8 @@ public sealed class SoundTestForm : Form
                 {
                     Text = string.Empty,
                     AccessibleName = names[channel],
-                    Size = new Size(146, 126),
-                    Margin = new Padding(7),
+                    Size = new Size(126, 108),
+                    Margin = new Padding(5),
                     FlatStyle = FlatStyle.Flat,
                     BackColor = Panel,
                     ForeColor = TextColor,
@@ -287,14 +287,14 @@ public sealed class SoundTestForm : Form
                     AppTheme.DrawIcon(
                         e.Graphics,
                         "speaker",
-                        new Rectangle((bounds.Width - 34) / 2, 12, 34, 34),
+                        new Rectangle((bounds.Width - 30) / 2, 8, 30, 30),
                         Color.FromArgb(126, 183, 245));
 
                     TextRenderer.DrawText(
                         e.Graphics,
                         names[channel],
                         labelFont,
-                        new Rectangle(7, 61, bounds.Width - 14, 53),
+                        new Rectangle(6, 48, bounds.Width - 12, 50),
                         TextColor,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                         TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
@@ -367,17 +367,17 @@ public sealed class SoundTestForm : Form
         var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(18, 8, 18, 14),
+            Padding = new Padding(14, 6, 14, 10),
             ColumnCount = 1,
             RowCount = 7,
             BackColor = Back
         };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         page.Controls.Add(layout);
 
@@ -397,7 +397,7 @@ public sealed class SoundTestForm : Form
             BackColor = Back,
             Margin = Padding.Empty
         };
-        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
+        deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 132));
         deviceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         deviceRow.Controls.Add(MakeLabel("Устройство ввода"), 0, 0);
         _captureDevices.Dock = DockStyle.Fill;
@@ -448,8 +448,8 @@ public sealed class SoundTestForm : Form
             BackColor = Back,
             Padding = new Padding(0, 4, 0, 0)
         };
-        _micStart = MakeAudioButton("Начать проверку", 142);
-        _micStop = MakeAudioButton("Остановить", 112);
+        _micStart = MakeAudioButton("Начать проверку", 132);
+        _micStop = MakeAudioButton("Остановить", 104);
         _micStart.Click += (_, _) => StartMicrophoneCapture();
         _micStop.Click += (_, _) => StopMicrophoneCapture();
         _micStop.Enabled = false;
