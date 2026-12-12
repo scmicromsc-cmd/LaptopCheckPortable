@@ -762,29 +762,29 @@ public sealed class SoundTestForm : Form
                     double fadeOut = Math.Min(1d, remaining / 0.16d);
                     double envelope = Math.Min(fadeIn, fadeOut);
 
-                    // Оригинальная короткая «искристая» мелодия: вверх, маленькая вершина и мягкий спуск.
-                    // Несколько гармоник придают звуку характер колокольчика, не превращая его в резкий писк.
-                    const double noteLength = 0.215d;
-                    const double noteSpacing = 0.265d;
+                    // Короткий оригинальный мотив с бодрым ритмом и мягкой атакой.
+                    // Он звучит только в выбранном канале; громкость намеренно умеренная.
+                    const double noteLength = 0.165d;
+                    const double noteSpacing = 0.205d;
                     int noteIndex = (int)(time / noteSpacing);
                     double noteTime = time - noteIndex * noteSpacing;
                     double[] notes =
                     {
-                        523.25d, 659.25d, 783.99d, 1046.50d,
-                        783.99d, 659.25d, 523.25d
+                        587.33d, 698.46d, 880.00d, 783.99d,
+                        698.46d, 880.00d, 1046.50d, 880.00d
                     };
                     if (noteIndex < notes.Length && noteTime < noteLength)
                     {
-                        double attack = Math.Min(1d, noteTime / 0.012d);
-                        double release = Math.Min(1d, (noteLength - noteTime) / 0.055d);
+                        double attack = Math.Min(1d, noteTime / 0.010d);
+                        double release = Math.Min(1d, (noteLength - noteTime) / 0.045d);
                         double noteEnvelope = Math.Min(attack, release);
                         double phase = 2d * Math.PI * notes[noteIndex] * noteTime;
                         double chime =
-                            Math.Sin(phase) * 0.78d +
-                            Math.Sin(phase * 2d) * 0.17d +
-                            Math.Sin(phase * 3d) * 0.05d;
+                            Math.Sin(phase) * 0.84d +
+                            Math.Sin(phase * 2d) * 0.12d +
+                            Math.Sin(phase * 3d) * 0.04d;
                         sample = (float)(
-                            chime * 0.16d * envelope * noteEnvelope);
+                            chime * 0.135d * envelope * noteEnvelope);
                     }
                 }
 
