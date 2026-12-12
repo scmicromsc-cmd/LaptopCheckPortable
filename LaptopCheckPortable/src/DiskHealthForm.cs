@@ -148,8 +148,8 @@ public sealed class DiskHealthForm : Form
             "Максимум", Format(disk.TemperatureMax, " °C"));
         AddRow(card, 138, "Износ", Format(disk.Wear, "%"),
             "Часы работы", Format(disk.PowerOnHours, " ч"));
-        AddRow(card, 168, "Ошибки чтения", Format(disk.ReadErrorsUncorrected),
-            "Ошибки записи", Format(disk.WriteErrorsUncorrected));
+        AddRow(card, 168, "Ошибки чтения", Format(disk.ReadErrorsTotal),
+            "Ошибки записи", Format(disk.WriteErrorsTotal));
 
         var note = new Label
         {
