@@ -239,23 +239,46 @@ public sealed class MainForm : Form
         testsLayout.Controls.Add(testsTitle, 0, 0);
         testsLayout.SetColumnSpan(testsTitle, 3);
 
-        testsLayout.Controls.Add(TestButton("keyboard", "Клавиатура", () =>
+        var topTests = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = PanelColor,
+            Margin = Padding.Empty
+        };
+        var keyboardTest = TestButton("keyboard", "Клавиатура", () =>
         {
             using var form = new KeyboardTestForm();
             form.ShowDialog(this);
-        }), 0, 1);
-
-        testsLayout.Controls.Add(TestButton("display", "Экран", () =>
+        });
+        var screenTest = TestButton("display", "Экран", () =>
         {
             using var form = new ScreenTestForm();
             form.ShowDialog(this);
-        }), 1, 1);
-
-        testsLayout.Controls.Add(TestButton("audio", "Аудио", () =>
+        });
+        var audioTest = TestButton("audio", "Аудио", () =>
         {
             using var form = new SoundTestForm();
             form.ShowDialog(this);
-        }), 2, 1);
+        });
+        topTests.Controls.Add(keyboardTest);
+        topTests.Controls.Add(screenTest);
+        topTests.Controls.Add(audioTest);
+
+        void AlignTopTests()
+        {
+            int gap = 18;
+            int totalWidth = keyboardTest.Width + screenTest.Width + audioTest.Width + gap * 2;
+            int startX = Math.Max(0, (topTests.ClientSize.Width - totalWidth) / 2);
+            int y = Math.Max(0, (topTests.ClientSize.Height - keyboardTest.Height) / 2);
+            keyboardTest.Location = new Point(startX, y);
+            screenTest.Location = new Point(startX + keyboardTest.Width + gap, y);
+            audioTest.Location = new Point(startX + keyboardTest.Width + screenTest.Width + gap * 2, y);
+        }
+        topTests.Resize += (_, _) => AlignTopTests();
+        AlignTopTests();
+
+        testsLayout.Controls.Add(topTests, 0, 1);
+        testsLayout.SetColumnSpan(topTests, 3);
 
         var bottomTests = new Panel
         {
