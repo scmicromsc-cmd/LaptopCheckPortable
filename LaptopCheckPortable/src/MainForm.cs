@@ -667,15 +667,15 @@ public sealed class MainForm : Form
                 .Where(x => x.Kind.Contains("Storage", StringComparison.OrdinalIgnoreCase) ||
                             x.Kind.Contains("Nvme", StringComparison.OrdinalIgnoreCase))
                 .GroupBy(x => x.HardwareName)
-                .Select(g => g.Max(x => x.Value))
-                .OrderBy(x => x)
+                .Select(g => (Name: g.Key, Temperature: g.Max(x => x.Value)))
+                .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
             _cpuTemp.Text = cpu.Length > 0 ? $"{cpu.Max():0} °C" : "Нет данных";
             _gpuTemp.Text = gpu.Length > 0 ? $"{gpu.Max():0} °C" : "Нет данных";
             _pchTemp.Text = pch.Length > 0 ? $"{pch.Max():0} °C" : "Нет данных";
             _diskTemp.Text = disks.Length > 0
-                ? string.Join(Environment.NewLine, disks.Select((temperature, index) => $"SSD {index + 1}: {temperature:0} °C"))
+                ? string.Join(Environment.NewLine, disks.Select((disk, index) => $"SSD {index + 1}: {disk.Temperature:0} °C"))
                 : "Нет данных";
 
             _tempNote.Text = values.Count > 0
