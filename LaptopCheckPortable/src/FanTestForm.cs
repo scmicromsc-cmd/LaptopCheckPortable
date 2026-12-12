@@ -198,15 +198,20 @@ public sealed class FanTestForm : Form
     {
         if (_fans.SelectedItem is not TemperatureService.FanReading fan || !fan.CanControl) return;
         if (_manualFanId is not null && _manualFanId != fan.Id) RestoreFan(_manualFanId, "");
+        _changedFans.Add(fan.Id);
         try
         {
             _service.SetFanSpeed(fan.Id, 100);
             _manualFanId = fan.Id;
-            _changedFans.Add(fan.Id);
             _manualUntil = DateTime.Now.AddSeconds(10);
             UpdateSelectedFan();
         }
-        catch (Exception ex) { _status.Text = "Не удалось изменить скорость: " + ex.Message; }
+        catch (Exception ex)
+        {
+            bool restored = RestoreFan(fan.Id, "");
+            _status.Text = "Не удалось изменить скорость: " + ex.Message +
+                (restored ? " Автоматический режим сохранён." : " Не удалось подтвердить автоматический режим; не закрывайте окно до восстановления.");
+        }
     }
 
     private void RestoreSelectedFan()
