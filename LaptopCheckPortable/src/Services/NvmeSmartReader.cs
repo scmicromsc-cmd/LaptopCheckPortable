@@ -83,7 +83,7 @@ internal static class NvmeSmartReader
 
         return new NvmeSmartData(
             temperature,
-            wear <= 100 ? wear : null,
+            wear == 0xFF ? null : wear,
             ReadUInt128AsUInt64(log.Slice(128, 16)),
             ReadUInt128AsUInt64(log.Slice(32, 16)),
             ReadUInt128AsUInt64(log.Slice(48, 16)),
