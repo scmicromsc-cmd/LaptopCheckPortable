@@ -21,16 +21,11 @@ public sealed class DiskHealthService
 {
     private const string StorageNamespace = @"\\.\root\Microsoft\Windows\Storage";
 
-    public IReadOnlyList<DiskHealthInfo> ReadInternalDisks()
+    public IReadOnlyList<DiskHealthInfo> ReadInternalDisks(IReadOnlyList<TemperatureService.TemperatureReading> temperatureReadings)
     {
         var result = new List<DiskHealthInfo>();
         var scope = new ManagementScope(StorageNamespace);
         scope.Connect();
-
-        // Температуру берём тем же источником LibreHardwareMonitor, что и на главном экране.
-        // Windows Storage может не публиковать её через SMART, даже когда LHM её видит.
-        using var temperatureService = new TemperatureService();
-        var temperatureReadings = temperatureService.ReadTemperatures();
 
         using var searcher = new ManagementObjectSearcher(
             scope,
