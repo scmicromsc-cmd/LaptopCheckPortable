@@ -41,14 +41,14 @@ internal static class AtaSmartReader
         // SENDCMDINPARAMS: 32-byte header followed by no input payload.
         var input = new byte[32];
         WriteUInt32(input, 0, 512); // cBufferSize
-        input[4] = 0;              // bFeatures
+        input[4] = SmartReadData; // bFeatures
         input[5] = 1;              // bSectorCount
         input[6] = 1;              // bSectorNumber
         input[7] = 0x4F;           // SMART cylinder low
         input[8] = 0xC2;           // SMART cylinder high
         input[9] = 0xA0;           // master device
         input[10] = SmartCommand;  // command
-        input[12] = 0;             // physical drive number
+        input[12] = (byte)physicalDriveNumber; // physical drive number
         input[13] = 0xA0;          // SMART signature
 
         // SENDCMDOUTPARAMS header (16 bytes) + one 512-byte SMART sector.
