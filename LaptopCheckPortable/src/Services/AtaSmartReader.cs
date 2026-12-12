@@ -23,7 +23,7 @@ internal static class AtaSmartReader
 
     public static AtaSmartData? Read(int physicalDriveNumber)
     {
-        if (physicalDriveNumber < 0 || !OperatingSystem.IsWindows())
+        if (physicalDriveNumber < 0 || physicalDriveNumber > byte.MaxValue || !OperatingSystem.IsWindows())
             return null;
 
         using var handle = CreateFile(
