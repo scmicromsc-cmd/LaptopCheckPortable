@@ -416,7 +416,7 @@ public sealed class KeyboardTestForm : Form
     private static void DrawKeyCaption(Graphics graphics, Rectangle bounds, string caption, Font font)
     {
         var parts = caption.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 2)
+        if (parts.Length == 2 && caption.Length <= 4)
         {
             using var secondaryFont = new Font(font.FontFamily, Math.Max(7f, font.Size - 1f), FontStyle.Regular, GraphicsUnit.Point);
             var upper = new Rectangle(6, 2, Math.Max(1, bounds.Width - 12), Math.Max(1, bounds.Height / 2));
