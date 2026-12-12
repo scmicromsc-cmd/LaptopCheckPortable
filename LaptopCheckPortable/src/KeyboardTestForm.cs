@@ -172,19 +172,19 @@ public sealed class KeyboardTestForm : Form
             RowCount = 2,
             BackColor = ChassisColor,
             Margin = Padding.Empty,
-            Padding = new Padding(4)
+            Padding = new Padding(4, 4, 4, 12)
         };
         chassis.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         chassis.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         var function = new FlowLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.None,
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
             AutoSize = true,
             WrapContents = false,
             FlowDirection = FlowDirection.LeftToRight,
             BackColor = ChassisColor,
-            Padding = new Padding(120, 0, 0, 0),
             Margin = new Padding(0, 0, 0, 8)
         };
         AddKeyRow(function, new (string, Keys, int)[]
@@ -219,7 +219,7 @@ public sealed class KeyboardTestForm : Form
             ("3 №", Keys.D3, 38), ("4 ;", Keys.D4, 38), ("5 %", Keys.D5, 38),
             ("6 :", Keys.D6, 38), ("7 ?", Keys.D7, 38), ("8 *", Keys.D8, 38),
             ("9 (", Keys.D9, 38), ("0 )", Keys.D0, 38), ("- _", Keys.OemMinus, 38),
-            ("= +", Keys.Oemplus, 38), ("Backspace", Keys.Back, 76)
+            ("= +", Keys.Oemplus, 38), ("⌫", Keys.Back, 76)
         });
         AddKeyRow(main, new (string, Keys, int)[]
         {
@@ -255,20 +255,20 @@ public sealed class KeyboardTestForm : Form
         var nav = CreateKeySection(new Padding(0, 0, 6, 0));
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("Ins", Keys.Insert, 50), ("Home", Keys.Home, 50), ("PgUp", Keys.PageUp, 50)
+            ("Ins", Keys.Insert, 42), ("Home", Keys.Home, 42), ("PgUp", Keys.PageUp, 42)
         });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("Del", Keys.Delete, 50), ("End", Keys.End, 50), ("PgDn", Keys.PageDown, 50)
+            ("Del", Keys.Delete, 42), ("End", Keys.End, 42), ("PgDn", Keys.PageDown, 42)
         });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("", Keys.None, 50), ("", Keys.None, 50), ("", Keys.None, 50)
+            ("", Keys.None, 42), ("", Keys.None, 42), ("", Keys.None, 42)
         });
-        AddKeyRow(nav, new (string, Keys, int)[] { ("", Keys.None, 50), ("↑", Keys.Up, 50), ("", Keys.None, 50) });
+        AddKeyRow(nav, new (string, Keys, int)[] { ("", Keys.None, 42), ("↑", Keys.Up, 42), ("", Keys.None, 42) });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("←", Keys.Left, 50), ("↓", Keys.Down, 50), ("→", Keys.Right, 50)
+            ("←", Keys.Left, 42), ("↓", Keys.Down, 42), ("→", Keys.Right, 42)
         });
 
         var num = new TableLayoutPanel
@@ -336,15 +336,15 @@ public sealed class KeyboardTestForm : Form
     {
         var button = new Button
         {
-            Text = text,
+            Text = text == "Num" ? string.Empty : text,
             Dock = DockStyle.Fill,
             Margin = new Padding(2),
             FlatStyle = FlatStyle.Flat,
             BackColor = KeyColor,
             ForeColor = TextColor,
-            Font = new Font("Segoe UI Semibold", text == "Num" ? 7.5f : 8.5f),
+            Font = new Font("Segoe UI Semibold", text == "Num" ? 6.5f : 8.5f),
             TextAlign = ContentAlignment.MiddleCenter,
-            AutoEllipsis = true,
+            AutoEllipsis = false,
             TabStop = false,
             UseVisualStyleBackColor = false,
             Cursor = Cursors.Default
@@ -353,6 +353,13 @@ public sealed class KeyboardTestForm : Form
         button.FlatAppearance.BorderColor = KeyBorderColor;
         button.FlatAppearance.MouseOverBackColor = Color.FromArgb(61, 79, 103);
         button.FlatAppearance.MouseDownBackColor = PressedColor;
+        if (text == "Num")
+        {
+            button.Paint += (_, e) => TextRenderer.DrawText(
+                e.Graphics, "Num", button.Font, button.ClientRectangle, TextColor,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        }
         host.Controls.Add(button, column, row);
         if (columnSpan > 1) host.SetColumnSpan(button, columnSpan);
         if (rowSpan > 1) host.SetRowSpan(button, rowSpan);
