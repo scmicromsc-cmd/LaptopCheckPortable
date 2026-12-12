@@ -200,7 +200,7 @@ public sealed class KeyboardTestForm : Form
         var body = new TableLayoutPanel
         {
             Dock = DockStyle.None,
-            Anchor = AnchorStyles.Top,
+            Anchor = AnchorStyles.Top | AnchorStyles.Left,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 3,
@@ -255,20 +255,20 @@ public sealed class KeyboardTestForm : Form
         var nav = CreateKeySection(new Padding(0, 0, 6, 0));
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("Ins", Keys.Insert, 42), ("Home", Keys.Home, 42), ("PgUp", Keys.PageUp, 42)
+            ("Ins", Keys.Insert, 38), ("Home", Keys.Home, 38), ("PgUp", Keys.PageUp, 38)
         });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("Del", Keys.Delete, 42), ("End", Keys.End, 42), ("PgDn", Keys.PageDown, 42)
+            ("Del", Keys.Delete, 38), ("End", Keys.End, 38), ("PgDn", Keys.PageDown, 38)
         });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("", Keys.None, 42), ("", Keys.None, 42), ("", Keys.None, 42)
+            ("", Keys.None, 38), ("", Keys.None, 38), ("", Keys.None, 38)
         });
-        AddKeyRow(nav, new (string, Keys, int)[] { ("", Keys.None, 42), ("↑", Keys.Up, 42), ("", Keys.None, 42) });
+        AddKeyRow(nav, new (string, Keys, int)[] { ("", Keys.None, 42), ("↑", Keys.Up, 38), ("", Keys.None, 42) });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("←", Keys.Left, 42), ("↓", Keys.Down, 42), ("→", Keys.Right, 42)
+            ("←", Keys.Left, 38), ("↓", Keys.Down, 38), ("→", Keys.Right, 38)
         });
 
         var num = new TableLayoutPanel
