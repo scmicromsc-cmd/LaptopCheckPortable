@@ -216,7 +216,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
-            Padding = new Padding(10),
+            Padding = new Padding(4),
             Margin = new Padding(4)
         };
 
@@ -233,9 +233,10 @@ public sealed class MainForm : Form
         for (int i = 0; i < 3; i++)
             testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
 
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        // Укладываем заголовок и оба ряда в реальную высоту карточки с учётом DPI и отступов.
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
 
         var testsTitle = SectionTitle("Быстрые тесты");
         testsLayout.Controls.Add(testsTitle, 0, 0);
@@ -254,7 +255,7 @@ public sealed class MainForm : Form
         });
         var screenTest = TestButton("display", "Экран", () =>
         {
-            using var form = new ScreenTestForm();
+            using var form = new ScreenOverviewForm();
             form.ShowDialog(this);
         });
         var audioTest = TestButton("audio", "Аудио", () =>
@@ -304,29 +305,21 @@ public sealed class MainForm : Form
             using var form = new BatteryTestForm();
             form.ShowDialog(this);
         });
-        var refreshRateTest = TestButton("display", "Частота Гц", () =>
-        {
-            using var form = new DisplayRefreshRateTestForm();
-            form.ShowDialog(this);
-        });
         bottomTests.Controls.Add(cameraTest);
         bottomTests.Controls.Add(batteryTest);
-        bottomTests.Controls.Add(refreshRateTest);
 
         void AlignBottomTests()
         {
             const int gap = 12;
             int available = Math.Max(0, bottomTests.ClientSize.Width);
-            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap * 2) / 3));
+            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap) / 2));
             cameraTest.Width = buttonWidth;
             batteryTest.Width = buttonWidth;
-            refreshRateTest.Width = buttonWidth;
-            int totalWidth = buttonWidth * 3 + gap * 2;
+            int totalWidth = buttonWidth * 2 + gap;
             int startX = Math.Max(0, (available - totalWidth) / 2);
             int y = Math.Max(0, (bottomTests.ClientSize.Height - cameraTest.Height) / 2);
             cameraTest.Location = new Point(startX, y);
             batteryTest.Location = new Point(startX + buttonWidth + gap, y);
-            refreshRateTest.Location = new Point(startX + (buttonWidth + gap) * 2, y);
         }
         bottomTests.Resize += (_, _) => AlignBottomTests();
         AlignBottomTests();
