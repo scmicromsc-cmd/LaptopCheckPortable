@@ -27,6 +27,7 @@ public sealed class MainForm : Form
 
     private readonly Label _cpuTemp = ValueLabel("Нет данных");
     private readonly Label _gpuTemp = ValueLabel("Нет данных");
+    private readonly Label _pchTemp = ValueLabel("Нет данных");
     private readonly Label _diskTemp = ValueLabel("Нет данных");
     private readonly Label _tempNote = ValueLabel("Опрос...");
     private string _lastCpuDiagnostic = "";
@@ -201,21 +202,22 @@ public sealed class MainForm : Form
         var temps = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 4,
+            ColumnCount = 5,
             RowCount = 1,
             BackColor = BackgroundColor,
             Padding = Padding.Empty,
             Margin = new Padding(4)
         };
 
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
             temps.ColumnStyles.Add(
-                new ColumnStyle(SizeType.Percent, 25));
+                new ColumnStyle(SizeType.Percent, 20));
 
         temps.Controls.Add(MetricCard("Процессор", _cpuTemp), 0, 0);
         temps.Controls.Add(MetricCard("Видеокарта", _gpuTemp), 1, 0);
-        temps.Controls.Add(MetricCard("Накопитель", _diskTemp), 2, 0);
-        temps.Controls.Add(MetricCard("Датчики", _tempNote), 3, 0);
+        temps.Controls.Add(MetricCard("PCH / чипсет", _pchTemp), 2, 0);
+        temps.Controls.Add(MetricCard("Накопители", _diskTemp), 3, 0);
+        temps.Controls.Add(MetricCard("Датчики", _tempNote), 4, 0);
 
         root.Controls.Add(temps, 0, 1);
 
@@ -416,7 +418,9 @@ public sealed class MainForm : Form
         };
 
         value.Dock = DockStyle.Fill;
-        value.Font = new Font("Segoe UI Semibold", 17);
+        value.Font = value == _diskTemp
+            ? new Font("Segoe UI Semibold", 9.5f)
+            : new Font("Segoe UI Semibold", 17);
         value.ForeColor = MainText;
         value.TextAlign = ContentAlignment.MiddleLeft;
         value.AutoEllipsis = true;
@@ -627,35 +631,48 @@ public sealed class MainForm : Form
         {
             var values = _temperatures.ReadTemperatures();
 
-            var cpu = values
-                .Where(x => x.Kind.Contains(
-                    "Cpu", StringComparison.OrdinalIgnoreCase))
-                .Select(x => x.Value)
+            var cpuSensors = values
+                .Where(x => x.Kind.Contains("Cpu", StringComparison.OrdinalIgnoreCase))
                 .ToArray();
+            var cpuPreferred = cpuSensors.Where(x =>
+                x.SensorName.Contains("package", StringComparison.OrdinalIgnoreCase) ||
+                x.SensorName.Contains("tctl", StringComparison.OrdinalIgnoreCase) ||
+                x.SensorName.Contains("tdie", StringComparison.OrdinalIgnoreCase) ||
+                x.SensorName.Contains("die", StringComparison.OrdinalIgnoreCase)).ToArray();
+            var cpuCoreMax = cpuSensors.Where(x =>
+                x.SensorName.Contains("core max", StringComparison.OrdinalIgnoreCase)).ToArray();
+            var cpuCores = cpuSensors.Where(x =>
+                x.SensorName.StartsWith("core", StringComparison.OrdinalIgnoreCase)).ToArray();
+            var cpu = cpuPreferred.Length > 0 ? cpuPreferred.Select(x => x.Value).ToArray()
+                : cpuCoreMax.Length > 0 ? cpuCoreMax.Select(x => x.Value).ToArray()
+                : cpuCores.Length > 0 ? cpuCores.Select(x => x.Value).ToArray()
+                : cpuSensors.Select(x => x.Value).ToArray();
 
             var gpu = values
-                .Where(x => x.Kind.Contains(
-                    "Gpu", StringComparison.OrdinalIgnoreCase))
-                .Select(x => x.Value)
+                .Where(x => x.Kind.Contains("Gpu", StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.Value).ToArray();
+
+            var pch = values.Where(x =>
+                x.Kind.Contains("Motherboard", StringComparison.OrdinalIgnoreCase) &&
+                (x.SensorName.Contains("PCH", StringComparison.OrdinalIgnoreCase) ||
+                 x.SensorName.Contains("Chipset", StringComparison.OrdinalIgnoreCase) ||
+                 x.HardwareName.Contains("PCH", StringComparison.OrdinalIgnoreCase) ||
+                 x.HardwareName.Contains("Chipset", StringComparison.OrdinalIgnoreCase)))
+                .Select(x => x.Value).ToArray();
+
+            var disks = values
+                .Where(x => x.Kind.Contains("Storage", StringComparison.OrdinalIgnoreCase) ||
+                            x.Kind.Contains("Nvme", StringComparison.OrdinalIgnoreCase))
+                .GroupBy(x => x.HardwareName)
+                .Select(g => (Name: g.Key, Temperature: g.Max(x => x.Value)))
+                .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            var disk = values
-                .Where(x =>
-                    x.Kind.Contains("Storage", StringComparison.OrdinalIgnoreCase) ||
-                    x.Kind.Contains("Nvme", StringComparison.OrdinalIgnoreCase))
-                .Select(x => x.Value)
-                .ToArray();
-
-            _cpuTemp.Text = cpu.Length > 0
-                ? $"{cpu.Max():0} °C"
-                : "Нет данных";
-
-            _gpuTemp.Text = gpu.Length > 0
-                ? $"{gpu.Max():0} °C"
-                : "Нет данных";
-
-            _diskTemp.Text = disk.Length > 0
-                ? $"{disk.Max():0} °C"
+            _cpuTemp.Text = cpu.Length > 0 ? $"{cpu.Max():0} °C" : "Нет данных";
+            _gpuTemp.Text = gpu.Length > 0 ? $"{gpu.Max():0} °C" : "Нет данных";
+            _pchTemp.Text = pch.Length > 0 ? $"{pch.Max():0} °C" : "Нет данных";
+            _diskTemp.Text = disks.Length > 0
+                ? string.Join(Environment.NewLine, disks.Select(x => $"{x.Name}: {x.Temperature:0} °C"))
                 : "Нет данных";
 
             _tempNote.Text = values.Count > 0
