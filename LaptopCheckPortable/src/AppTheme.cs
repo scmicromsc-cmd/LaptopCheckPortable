@@ -190,6 +190,13 @@ internal static class AppTheme
 
             switch (name)
             {
+                case "hard-drive":
+                    DrawRoundedOutline(graphics, pen, 3f, 4.5f, 18f, 15f, 2f);
+                    graphics.DrawLine(pen, 3.5f, 14f, 20.5f, 14f);
+                    graphics.DrawEllipse(pen, 7f, 16.5f, 1.8f, 1.8f);
+                    graphics.DrawEllipse(pen, 16f, 16.5f, 1.8f, 1.8f);
+                    break;
+
                 case "keyboard":
                     DrawRoundedOutline(graphics, pen, 2.5f, 5f, 19f, 14f, 2f);
                     graphics.DrawLine(pen, 4.5f, 10f, 19.5f, 10f);
