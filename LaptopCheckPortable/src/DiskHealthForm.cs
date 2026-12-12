@@ -111,7 +111,7 @@ public sealed class DiskHealthForm : Form
         var card = new Panel
         {
             Width = Math.Max(640, _list.ClientSize.Width - 28),
-            Height = 220,
+            Height = disk.BusType is "SATA" or "ATA" ? 292 : 220,
             BackColor = AppTheme.Surface,
             Margin = new Padding(0, 0, 0, 12),
             Padding = new Padding(14)
@@ -151,11 +151,22 @@ public sealed class DiskHealthForm : Form
         AddRow(card, 138, "Износ ресурса", Format(disk.Wear, "%"),
             "Время работы", FormatDuration(disk.PowerOnHours));
 
+        int noteY = 174;
+        if (disk.BusType is "SATA" or "ATA")
+        {
+            AddRow(card, 168, "Bad Blocks", GetBadBlocksStatus(disk),
+                "Reallocated", FormatSmartCount(disk.ReallocatedSectors));
+            AddRow(card, 198, "Pending", FormatSmartCount(disk.PendingSectors),
+                "Uncorrectable", FormatSmartCount(disk.UncorrectableSectors));
+            AddRow(card, 228, "UDMA CRC", FormatSmartCount(disk.UdmaCrcErrors), "", "");
+            noteY = 258;
+        }
+
         var note = new Label
         {
             Text = disk.Details,
-            Location = new Point(14, 174),
-            Size = new Size(card.Width - 28, 34),
+            Location = new Point(14, noteY),
+            Size = new Size(card.Width - 28, 26),
             AutoEllipsis = true,
             ForeColor = AppTheme.SecondaryText,
             Font = new Font("Segoe UI", 8)
@@ -213,6 +224,25 @@ public sealed class DiskHealthForm : Form
 
     private static string Format(int? value, string suffix = "") =>
         value.HasValue ? value.Value.ToString() + suffix : "Нет данных";
+
+    private static string FormatSmartCount(ulong? value) =>
+        value.HasValue ? value.Value.ToString("N0") : "Нет данных";
+
+    private static string GetBadBlocksStatus(DiskHealthInfo disk)
+    {
+        ulong?[] values =
+        {
+            disk.ReallocatedSectors,
+            disk.PendingSectors,
+            disk.UncorrectableSectors
+        };
+
+        if (values.Any(x => x.HasValue && x.Value > 0))
+            return "Обнаружены";
+        if (values.All(x => x.HasValue))
+            return "Не обнаружены";
+        return "Нет данных";
+    }
 
     private static string FormatDuration(ulong? hours)
     {
