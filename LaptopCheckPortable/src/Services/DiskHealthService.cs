@@ -13,8 +13,8 @@ public sealed record DiskHealthInfo(
     int? TemperatureMax,
     int? Wear,
     ulong? PowerOnHours,
-    ulong? ReadErrorsUncorrected,
-    ulong? WriteErrorsUncorrected,
+    ulong? ReadErrorsTotal,
+    ulong? WriteErrorsTotal,
     string Details);
 
 public sealed class DiskHealthService
@@ -26,6 +26,10 @@ public sealed class DiskHealthService
         var result = new List<DiskHealthInfo>();
         var scope = new ManagementScope(StorageNamespace);
         scope.Connect();
+
+        // Считываем счётчики напрямую и связываем их с MSFT_PhysicalDisk по DeviceId.
+        // Так мы не зависим от WMI-ассоциации, которая у части контроллеров не возвращает объект.
+        var countersByDevice = ReadAllCounters(scope);
 
         using var searcher = new ManagementObjectSearcher(
             scope,
@@ -41,7 +45,8 @@ public sealed class DiskHealthService
                 if (bus == 7)
                     continue;
 
-                var counters = ReadCounters(disk);
+                string deviceId = ReadText(disk["DeviceId"], "");
+                countersByDevice.TryGetValue(deviceId, out var counters);
                 ulong size = ReadUlong(disk["Size"]) ?? 0;
 
                 result.Add(new DiskHealthInfo(
@@ -51,54 +56,61 @@ public sealed class DiskHealthService
                     BusTypeText(bus),
                     size > 0 ? FormatBytes(size) : "Нет данных",
                     HealthText(ReadInt(disk["HealthStatus"], 5)),
-                    counters.Temperature,
-                    counters.TemperatureMax,
-                    counters.Wear,
-                    counters.PowerOnHours,
-                    counters.ReadErrorsUncorrected,
-                    counters.WriteErrorsUncorrected,
-                    counters.Details));
+                    counters?.Temperature,
+                    counters?.TemperatureMax,
+                    counters?.Wear,
+                    counters?.PowerOnHours,
+                    counters?.ReadErrorsTotal,
+                    counters?.WriteErrorsTotal,
+                    counters?.Details ?? "Windows не предоставила счётчики надёжности для этого накопителя"));
             }
         }
 
         return result;
     }
 
-    private static CounterValues ReadCounters(ManagementObject disk)
+    private static Dictionary<string, CounterValues> ReadAllCounters(ManagementScope scope)
     {
+        var result = new Dictionary<string, CounterValues>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            using var related = disk.GetRelated(
-                "MSFT_StorageReliabilityCounter",
-                "MSFT_PhysicalDiskToStorageReliabilityCounter",
-                null, null,
-                "StorageReliabilityCounter",
-                "PhysicalDisk",
-                false,
-                null);
+            using var searcher = new ManagementObjectSearcher(
+                scope,
+                new ObjectQuery("SELECT * FROM MSFT_StorageReliabilityCounter"));
 
-            foreach (ManagementObject counter in related)
+            foreach (ManagementObject counter in searcher.Get())
             {
                 using (counter)
                 {
-                    return new CounterValues(
+                    string deviceId = ReadText(counter["DeviceId"], "");
+                    if (string.IsNullOrWhiteSpace(deviceId))
+                        continue;
+
+                    // Total — общий счётчик ошибок; если драйвер его не отдаёт,
+                    // используем доступный счётчик неисправленных ошибок.
+                    var readErrors = ReadUlong(counter["ReadErrorsTotal"])
+                        ?? ReadUlong(counter["ReadErrorsUncorrected"]);
+                    var writeErrors = ReadUlong(counter["WriteErrorsTotal"])
+                        ?? ReadUlong(counter["WriteErrorsUncorrected"]);
+
+                    result[deviceId] = new CounterValues(
                         ReadIntNullable(counter["Temperature"]),
                         ReadIntNullable(counter["TemperatureMax"]),
                         ReadIntNullable(counter["Wear"]),
                         ReadUlong(counter["PowerOnHours"]),
-                        ReadUlong(counter["ReadErrorsUncorrected"]),
-                        ReadUlong(counter["WriteErrorsUncorrected"]),
-                        "Показатели получены от накопителя");
+                        readErrors,
+                        writeErrors,
+                        "Счётчики получены из Windows Storage");
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Некоторые контроллеры и драйверы не предоставляют этот набор данных.
+            // Ошибка провайдера не должна скрывать обнаруженные физические диски.
+            return result;
         }
 
-        return new CounterValues(null, null, null, null, null, null,
-            "Windows не получила SMART-показатели от этого накопителя");
+        return result;
     }
 
     private static string ReadText(object? value, string fallback)
@@ -171,7 +183,7 @@ public sealed class DiskHealthService
         int? TemperatureMax,
         int? Wear,
         ulong? PowerOnHours,
-        ulong? ReadErrorsUncorrected,
-        ulong? WriteErrorsUncorrected,
+        ulong? ReadErrorsTotal,
+        ulong? WriteErrorsTotal,
         string Details);
 }
