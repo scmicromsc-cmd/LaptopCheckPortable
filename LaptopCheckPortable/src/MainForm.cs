@@ -224,15 +224,15 @@ public sealed class MainForm : Form
         var testsLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 3,
+            ColumnCount = 4,
             RowCount = 3,
             BackColor = PanelColor,
             Padding = new Padding(2, 0, 2, 0),
             Margin = Padding.Empty
         };
 
-        for (int i = 0; i < 3; i++)
-            testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
+        for (int i = 0; i < 4; i++)
+            testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
 
         // Укладываем заголовок и оба ряда в реальную высоту карточки с учётом DPI и отступов.
         testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
@@ -241,7 +241,7 @@ public sealed class MainForm : Form
 
         var testsTitle = SectionTitle("Быстрые тесты");
         testsLayout.Controls.Add(testsTitle, 0, 0);
-        testsLayout.SetColumnSpan(testsTitle, 3);
+        testsLayout.SetColumnSpan(testsTitle, 4);
 
         var topTests = new Panel
         {
@@ -288,7 +288,7 @@ public sealed class MainForm : Form
         AlignTopTests();
 
         testsLayout.Controls.Add(topTests, 0, 1);
-        testsLayout.SetColumnSpan(topTests, 3);
+        testsLayout.SetColumnSpan(topTests, 4);
 
         var bottomTests = new Panel
         {
@@ -313,28 +313,45 @@ public sealed class MainForm : Form
         });
         bottomTests.Controls.Add(cameraTest);
         bottomTests.Controls.Add(batteryTest);
+        var fanTest = TestButton("fan", "Вентиляторы", () =>
+        {
+            _timer.Stop();
+            try
+            {
+                using var form = new FanTestForm(_temperatures);
+                form.ShowDialog(this);
+            }
+            finally
+            {
+                RefreshTemperatures();
+                _timer.Start();
+            }
+        });
         bottomTests.Controls.Add(smartTest);
+        bottomTests.Controls.Add(fanTest);
 
         void AlignBottomTests()
         {
-            const int gap = 12;
+            const int gap = 10;
             int available = Math.Max(0, bottomTests.ClientSize.Width);
-            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap * 2) / 3));
+            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap * 3) / 4));
             cameraTest.Width = buttonWidth;
             batteryTest.Width = buttonWidth;
             smartTest.Width = buttonWidth;
-            int totalWidth = buttonWidth * 3 + gap * 2;
+            fanTest.Width = buttonWidth;
+            int totalWidth = buttonWidth * 4 + gap * 3;
             int startX = Math.Max(0, (available - totalWidth) / 2);
             int y = Math.Max(0, (bottomTests.ClientSize.Height - cameraTest.Height) / 2);
             cameraTest.Location = new Point(startX, y);
             batteryTest.Location = new Point(startX + buttonWidth + gap, y);
             smartTest.Location = new Point(startX + (buttonWidth + gap) * 2, y);
+            fanTest.Location = new Point(startX + (buttonWidth + gap) * 3, y);
         }
         bottomTests.Resize += (_, _) => AlignBottomTests();
         AlignBottomTests();
 
         testsLayout.Controls.Add(bottomTests, 0, 2);
-        testsLayout.SetColumnSpan(bottomTests, 3);
+        testsLayout.SetColumnSpan(bottomTests, 4);
 
         // Динамики и микрофон объединены в одном окне «Аудио».
 
