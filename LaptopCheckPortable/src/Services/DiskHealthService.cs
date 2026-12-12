@@ -13,7 +13,11 @@ public sealed record DiskHealthInfo(
     int? TemperatureMax,
     int? Wear,
     ulong? PowerOnHours,
-    string Details);
+    string Details,
+    ulong? ReallocatedSectors,
+    ulong? PendingSectors,
+    ulong? UncorrectableSectors,
+    ulong? UdmaCrcErrors);
 
 public sealed class DiskHealthService
 {
@@ -40,13 +44,17 @@ public sealed class DiskHealthService
                     continue;
 
                 var counters = ReadCounters(disk);
+                int physicalDriveNumber = ReadInt(disk["DeviceId"], -1);
                 var nvme = bus == 17
-                    ? NvmeSmartReader.Read(ReadInt(disk["DeviceId"], -1))
+                    ? NvmeSmartReader.Read(physicalDriveNumber)
+                    : null;
+                var ata = bus is 3 or 11
+                    ? AtaSmartReader.Read(physicalDriveNumber)
                     : null;
                 int? diskTemperature = counters.Temperature ?? nvme?.Temperature ??
                     FindTemperature(temperatureReadings, ReadText(disk["FriendlyName"], ""), ReadText(disk["Model"], ""));
                 ulong size = ReadUlong(disk["Size"]) ?? 0;
-                string details = BuildDetails(counters.Details, nvme);
+                string details = BuildDetails(counters.Details, nvme, ata);
 
                 result.Add(new DiskHealthInfo(
                     ReadText(disk["FriendlyName"], ReadText(disk["Model"], "Накопитель")),
@@ -59,15 +67,25 @@ public sealed class DiskHealthService
                     counters.TemperatureMax,
                     nvme?.Wear ?? counters.Wear,
                     nvme?.PowerOnHours ?? counters.PowerOnHours,
-                    details));
+                    details,
+                    ata?.ReallocatedSectors,
+                    ata?.PendingSectors,
+                    ata?.UncorrectableSectors,
+                    ata?.UdmaCrcErrors));
             }
         }
 
         return result;
     }
 
-    private static string BuildDetails(string windowsDetails, NvmeSmartData? nvme)
+    private static string BuildDetails(string windowsDetails, NvmeSmartData? nvme, AtaSmartData? ata)
     {
+        if (nvme is null && ata is null)
+            return windowsDetails;
+        if (nvme is null && ata is not null)
+        {
+            return "ATA SMART напрямую; атрибуты поверхности и интерфейса прочитаны";
+        }
         if (nvme is null)
             return windowsDetails;
 
