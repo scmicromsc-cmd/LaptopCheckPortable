@@ -1,0 +1,218 @@
+using LaptopCheck.Services;
+
+namespace LaptopCheck;
+
+public sealed class DiskHealthForm : Form
+{
+    private readonly FlowLayoutPanel _list = new();
+    private readonly Label _summary = new();
+    private readonly DiskHealthService _service = new();
+
+    public DiskHealthForm()
+    {
+        Text = "SMART накопителей";
+        StartPosition = FormStartPosition.CenterParent;
+        MinimumSize = new Size(720, 500);
+        Size = new Size(820, 620);
+        BackColor = AppTheme.WindowBackground;
+        ForeColor = AppTheme.PrimaryText;
+        Font = new Font("Segoe UI", 9.5f);
+        AppTheme.ApplyWindowChrome(this);
+
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            Padding = new Padding(16),
+            BackColor = AppTheme.WindowBackground
+        };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        Controls.Add(root);
+
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.WindowBackground };
+        var title = new Label
+        {
+            Text = "Состояние накопителей",
+            Dock = DockStyle.Left,
+            AutoSize = true,
+            Font = new Font("Segoe UI Semibold", 15),
+            ForeColor = AppTheme.PrimaryText,
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+        var refresh = new Button
+        {
+            Text = "Обновить",
+            Width = 112,
+            Height = 32,
+            Dock = DockStyle.Right
+        };
+        AppTheme.StyleButton(refresh);
+        refresh.Click += (_, _) => LoadDisks();
+        header.Controls.Add(refresh);
+        header.Controls.Add(title);
+        root.Controls.Add(header, 0, 0);
+
+        _summary.Dock = DockStyle.Fill;
+        _summary.ForeColor = AppTheme.SecondaryText;
+        _summary.TextAlign = ContentAlignment.MiddleLeft;
+        root.Controls.Add(_summary, 0, 1);
+
+        _list.Dock = DockStyle.Fill;
+        _list.FlowDirection = FlowDirection.TopDown;
+        _list.WrapContents = false;
+        _list.AutoScroll = true;
+        _list.BackColor = AppTheme.WindowBackground;
+        AppTheme.ApplyDarkScrollBars(_list);
+        root.Controls.Add(_list, 0, 2);
+
+        Shown += (_, _) => LoadDisks();
+    }
+
+    private void LoadDisks()
+    {
+        _list.SuspendLayout();
+        _list.Controls.Clear();
+        _summary.Text = "Получение данных накопителей…";
+
+        try
+        {
+            var disks = _service.ReadInternalDisks();
+            if (disks.Count == 0)
+            {
+                _summary.Text = "Внутренние накопители не обнаружены.";
+                return;
+            }
+
+            _summary.Text = $"Найдено накопителей: {disks.Count}. Данные только считываются; тест записи не выполняется.";
+            foreach (var disk in disks)
+                _list.Controls.Add(CreateDiskCard(disk));
+        }
+        catch (Exception ex)
+        {
+            _summary.Text = "Не удалось получить сведения о накопителях.";
+            _list.Controls.Add(CreateMessageCard(
+                "Проверка SMART недоступна",
+                "Windows не предоставила данные подсистемы хранения.\r\n" +
+                "Причина: " + ex.Message));
+        }
+        finally
+        {
+            _list.ResumeLayout();
+        }
+    }
+
+    private Control CreateDiskCard(DiskHealthInfo disk)
+    {
+        var card = new Panel
+        {
+            Width = Math.Max(640, _list.ClientSize.Width - 28),
+            Height = 218,
+            BackColor = AppTheme.Surface,
+            Margin = new Padding(0, 0, 0, 12),
+            Padding = new Padding(14)
+        };
+
+        var name = new Label
+        {
+            Text = disk.Name,
+            Location = new Point(14, 12),
+            Size = new Size(card.Width - 180, 26),
+            Font = new Font("Segoe UI Semibold", 11),
+            ForeColor = AppTheme.PrimaryText,
+            AutoEllipsis = true
+        };
+        var health = new Label
+        {
+            Text = disk.Health,
+            Location = new Point(card.Width - 166, 12),
+            Size = new Size(148, 26),
+            TextAlign = ContentAlignment.MiddleRight,
+            Font = new Font("Segoe UI Semibold", 9),
+            ForeColor = disk.Health switch
+            {
+                "Исправен" => Color.FromArgb(74, 190, 130),
+                "Неисправен" => Color.FromArgb(240, 90, 90),
+                "Предупреждение" => Color.FromArgb(235, 174, 75),
+                _ => AppTheme.SecondaryText
+            }
+        };
+        card.Controls.Add(name);
+        card.Controls.Add(health);
+
+        AddRow(card, 48, "Модель", disk.Model, "Тип", disk.MediaType);
+        AddRow(card, 78, "Объём", disk.Capacity, "Подключение", disk.BusType);
+        AddRow(card, 108, "Температура", Format(disk.Temperature, " °C"),
+            "Максимум", Format(disk.TemperatureMax, " °C"));
+        AddRow(card, 138, "Износ", Format(disk.Wear, "%"),
+            "Часы работы", Format(disk.PowerOnHours, " ч"));
+        AddRow(card, 168, "Ошибки чтения", Format(disk.ReadErrorsUncorrected),
+            "Ошибки записи", Format(disk.WriteErrorsUncorrected));
+
+        var note = new Label
+        {
+            Text = disk.Details,
+            Location = new Point(14, 194),
+            Size = new Size(card.Width - 28, 18),
+            ForeColor = AppTheme.SecondaryText,
+            Font = new Font("Segoe UI", 8)
+        };
+        card.Controls.Add(note);
+        return card;
+    }
+
+    private static void AddRow(Panel card, int y, string leftName, string leftValue,
+        string rightName, string rightValue)
+    {
+        AddText(card, leftName, 14, y, 112, true);
+        AddText(card, leftValue, 128, y, 220, false);
+        AddText(card, rightName, 370, y, 112, true);
+        AddText(card, rightValue, 484, y, 210, false);
+    }
+
+    private static void AddText(Panel card, string text, int x, int y, int width, bool secondary)
+    {
+        card.Controls.Add(new Label
+        {
+            Text = text,
+            Location = new Point(x, y),
+            Size = new Size(width, 22),
+            ForeColor = secondary ? AppTheme.SecondaryText : AppTheme.PrimaryText,
+            AutoEllipsis = true
+        });
+    }
+
+    private static Control CreateMessageCard(string titleText, string messageText)
+    {
+        var panel = new Panel
+        {
+            Width = 700,
+            Height = 104,
+            BackColor = AppTheme.Surface,
+            Padding = new Padding(14)
+        };
+        panel.Controls.Add(new Label
+        {
+            Text = titleText,
+            Dock = DockStyle.Top,
+            Height = 26,
+            ForeColor = AppTheme.PrimaryText,
+            Font = new Font("Segoe UI Semibold", 10)
+        });
+        panel.Controls.Add(new Label
+        {
+            Text = messageText,
+            Dock = DockStyle.Fill,
+            ForeColor = AppTheme.SecondaryText
+        });
+        return panel;
+    }
+
+    private static string Format(int? value, string suffix = "") =>
+        value.HasValue ? value.Value.ToString() + suffix : "Нет данных";
+
+    private static string Format(ulong? value, string suffix = "") =>
+        value.HasValue ? value.Value.ToString("N0") + suffix : "Нет данных";
+}
