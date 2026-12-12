@@ -7,9 +7,11 @@ public sealed class DiskHealthForm : Form
     private readonly FlowLayoutPanel _list = new();
     private readonly Label _summary = new();
     private readonly DiskHealthService _service = new();
+    private readonly Func<IReadOnlyList<TemperatureService.TemperatureReading>> _temperatureReadings;
 
-    public DiskHealthForm()
+    public DiskHealthForm(Func<IReadOnlyList<TemperatureService.TemperatureReading>> temperatureReadings)
     {
+        _temperatureReadings = temperatureReadings;
         Text = "SMART накопителей";
         StartPosition = FormStartPosition.CenterParent;
         MinimumSize = new Size(720, 500);
@@ -79,7 +81,7 @@ public sealed class DiskHealthForm : Form
 
         try
         {
-            var disks = _service.ReadInternalDisks();
+            var disks = _service.ReadInternalDisks(_temperatureReadings());
             if (disks.Count == 0)
             {
                 _summary.Text = "Внутренние накопители не обнаружены.";
