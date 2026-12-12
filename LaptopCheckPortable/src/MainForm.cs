@@ -52,7 +52,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "сц micro";
+        Text = $"сц micro    |    Версия {Application.ProductVersion.Split('+')[0]}";
         MinimumSize = new Size(980, 700);
         Size = new Size(1180, 820);
         StartPosition = FormStartPosition.CenterScreen;
@@ -87,9 +87,8 @@ public sealed class MainForm : Form
         };
 
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-        // The temperature cards and quick-test area share one height.
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 208));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 208));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 152));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         Controls.Add(root);
@@ -129,17 +128,6 @@ public sealed class MainForm : Form
             Margin = new Padding(-7, 0, 0, 0),
             TextAlign = ContentAlignment.MiddleCenter
         });
-
-        var version = new Label
-        {
-            Text = $"Версия {Application.ProductVersion.Split('+')[0]}",
-            AutoSize = true,
-            ForeColor = SecondaryText,
-            Font = new Font("Segoe UI", 8.5f),
-            Margin = new Padding(12, 0, 0, 0),
-            TextAlign = ContentAlignment.MiddleLeft
-        };
-        brand.Controls.Add(version);
 
         var headerActions = new FlowLayoutPanel
         {
@@ -234,7 +222,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 3,
-            RowCount = 6,
+            RowCount = 3,
             BackColor = PanelColor,
             Padding = new Padding(2, 0, 2, 0),
             Margin = Padding.Empty
@@ -244,37 +232,30 @@ public sealed class MainForm : Form
             testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
 
         testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
         testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
         testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var testsTitle = SectionTitle("Быстрые тесты");
         testsLayout.Controls.Add(testsTitle, 0, 0);
         testsLayout.SetColumnSpan(testsTitle, 3);
 
-        var primaryGroup = GroupCaption("Основные проверки");
-        testsLayout.Controls.Add(primaryGroup, 0, 1);
-        testsLayout.SetColumnSpan(primaryGroup, 3);
-
         testsLayout.Controls.Add(TestButton("keyboard", "Клавиатура", () =>
         {
             using var form = new KeyboardTestForm();
             form.ShowDialog(this);
-        }), 0, 2);
+        }), 0, 1);
 
         testsLayout.Controls.Add(TestButton("display", "Экран", () =>
         {
             using var form = new ScreenTestForm();
             form.ShowDialog(this);
-        }), 1, 2);
+        }), 1, 1);
 
         testsLayout.Controls.Add(TestButton("audio", "Аудио", () =>
         {
             using var form = new SoundTestForm();
             form.ShowDialog(this);
-        }), 2, 2);
+        }), 2, 1);
 
         var bottomTests = new Panel
         {
@@ -307,24 +288,8 @@ public sealed class MainForm : Form
         bottomTests.Resize += (_, _) => AlignBottomTests();
         AlignBottomTests();
 
-        var additionalGroup = GroupCaption("Дополнительные проверки");
-        testsLayout.Controls.Add(additionalGroup, 0, 3);
-        testsLayout.SetColumnSpan(additionalGroup, 3);
-
-        testsLayout.Controls.Add(bottomTests, 0, 4);
+        testsLayout.Controls.Add(bottomTests, 0, 2);
         testsLayout.SetColumnSpan(bottomTests, 3);
-
-        var futureTests = new Label
-        {
-            Text = "Место для новых тестов: USB · SMART · Сеть · Тачпад · ОЗУ",
-            Dock = DockStyle.Fill,
-            ForeColor = SecondaryText,
-            Font = new Font("Segoe UI", 8.25f),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(2, 0, 0, 0)
-        };
-        testsLayout.Controls.Add(futureTests, 0, 5);
-        testsLayout.SetColumnSpan(futureTests, 3);
 
         // Динамики и микрофон объединены в одном окне «Аудио».
 
@@ -492,18 +457,6 @@ public sealed class MainForm : Form
         AppTheme.ApplyDarkScrollBars(panel);
         panel.Controls.Add(table);
         return panel;
-    }
-
-    private static Label GroupCaption(string text)
-    {
-        return new Label
-        {
-            Text = text,
-            Font = new Font("Segoe UI Semibold", 8.25f),
-            ForeColor = SecondaryText,
-            AutoSize = true,
-            Margin = new Padding(0, 0, 0, 2)
-        };
     }
 
     private static Label SectionTitle(string text)
