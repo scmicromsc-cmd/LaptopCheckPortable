@@ -572,7 +572,7 @@ public sealed class MainForm : Form
         _updatingLogScrollBar = true;
         try
         {
-            var available = new Size(Math.Max(1, _log.ClientSize.Width - 4), int.MaxValue);
+            var available = new Size(Math.Max(1, _log.ClientSize.Width - 4), 1000000);
             var measured = TextRenderer.MeasureText(
                 _log.Text + " ",
                 _log.Font,
