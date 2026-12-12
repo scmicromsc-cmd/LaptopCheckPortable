@@ -4,6 +4,7 @@ namespace LaptopCheck.Services;
 
 public sealed class TemperatureService : IDisposable
 {
+    public sealed record TemperatureReading(string Name, float Value, string Kind, string HardwareName, string SensorName);
     private readonly Computer _computer = new()
     {
         IsCpuEnabled = true,
@@ -52,9 +53,9 @@ public sealed class TemperatureService : IDisposable
         }
     }
 
-    public IReadOnlyList<(string Name, float Value, string Kind)> ReadTemperatures()
+    public IReadOnlyList<TemperatureReading> ReadTemperatures()
     {
-        var result = new List<(string Name, float Value, string Kind)>();
+        var result = new List<TemperatureReading>();
         if (_disposed || !_opened) return result;
 
         _lastReadError = "";
@@ -63,14 +64,14 @@ public sealed class TemperatureService : IDisposable
 
         return result
             .Where(x => float.IsFinite(x.Value) && x.Value > -20 && x.Value < 150)
-            .GroupBy(x => (x.Name, x.Kind))
+            .GroupBy(x => (x.HardwareName, x.SensorName, x.Kind))
             .Select(x => x.OrderByDescending(v => v.Value).First())
             .ToList();
     }
 
     private void ReadHardwareTree(
         IHardware hardware,
-        List<(string Name, float Value, string Kind)> result)
+        List<TemperatureReading> result)
     {
         try
         {
@@ -141,7 +142,7 @@ public sealed class TemperatureService : IDisposable
 
     private static void Add(
         IHardware hardware,
-        List<(string Name, float Value, string Kind)> result)
+        List<TemperatureReading> result)
     {
         foreach (var sensor in hardware.Sensors)
         {
@@ -150,10 +151,12 @@ public sealed class TemperatureService : IDisposable
                 !float.IsFinite(value))
                 continue;
 
-            result.Add((
+            result.Add(new TemperatureReading(
                 $"{hardware.Name} · {sensor.Name}",
                 value,
-                hardware.HardwareType.ToString()));
+                hardware.HardwareType.ToString(),
+                hardware.Name,
+                sensor.Name));
         }
     }
 
