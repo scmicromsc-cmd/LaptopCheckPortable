@@ -1,0 +1,752 @@
+
+using LaptopCheck.Models;
+using LaptopCheck.Services;
+using System.Diagnostics;
+
+namespace LaptopCheck;
+
+public sealed class MainForm : Form
+{
+    private static readonly Color BackgroundColor = AppTheme.WindowBackground;
+    private static readonly Color PanelColor = AppTheme.Surface;
+    private static readonly Color MainText = AppTheme.PrimaryText;
+    private static readonly Color SecondaryText = AppTheme.SecondaryText;
+
+    private readonly SystemInfoService _system = new();
+    private readonly TemperatureService _temperatures = new();
+
+    private readonly Label _device = ValueLabel();
+    private readonly Label _os = ValueLabel();
+    private readonly Label _cpu = ValueLabel();
+    private readonly Label _ram = ValueLabel();
+    private readonly Label _gpu = ValueLabel();
+    private readonly Label _drives = ValueLabel();
+    private readonly Label _display = ValueLabel();
+    private readonly Label _battery = ValueLabel();
+    private readonly Label _wear = ValueLabel();
+
+    private readonly Label _cpuTemp = ValueLabel("Нет данных");
+    private readonly Label _gpuTemp = ValueLabel("Нет данных");
+    private readonly Label _diskTemp = ValueLabel("Нет данных");
+    private readonly Label _tempNote = ValueLabel("Опрос...");
+    private string _lastCpuDiagnostic = "";
+    private bool _updatingLogScrollBar;
+
+    private readonly TextBox _log = new()
+    {
+        Multiline = true,
+        ReadOnly = true,
+        ScrollBars = ScrollBars.None,
+        Dock = DockStyle.Fill,
+        BorderStyle = BorderStyle.None,
+        BackColor = PanelColor,
+        ForeColor = SecondaryText,
+        Font = new Font("Consolas", 9),
+        WordWrap = true
+    };
+
+    private readonly System.Windows.Forms.Timer _timer = new()
+    {
+        Interval = 4000
+    };
+
+    public MainForm()
+    {
+        Text = $"сц micro    |    Версия {Application.ProductVersion.Split('+')[0]}";
+        MinimumSize = new Size(960, 640);
+        Size = new Size(1080, 700);
+        StartPosition = FormStartPosition.CenterScreen;
+        BackColor = BackgroundColor;
+        ForeColor = MainText;
+        Font = new Font("Segoe UI", 9.5f);
+
+        Directory.CreateDirectory(
+            Path.Combine(AppContext.BaseDirectory, "Reports"));
+
+        AppTheme.ApplyWindowChrome(this);
+        AppTheme.ApplyDarkScrollBars(_log);
+        BuildLayout();
+        RefreshAll();
+
+        _log.TextChanged += (_, _) => UpdateLogScrollBar();
+        _log.Resize += (_, _) => UpdateLogScrollBar();
+
+        _timer.Tick += (_, _) => RefreshTemperatures();
+        _timer.Start();
+    }
+
+    private void BuildLayout()
+    {
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 4,
+            Padding = new Padding(14),
+            BackColor = BackgroundColor
+        };
+
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 132));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        Controls.Add(root);
+
+        // Верхняя строка
+        var header = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = BackgroundColor,
+            Margin = new Padding(4)
+        };
+
+        var brand = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = BackgroundColor,
+            Anchor = AnchorStyles.Left,
+            Margin = Padding.Empty,
+            Location = new Point(0, 0)
+        };
+        brand.Controls.Add(new Label
+        {
+            Text = "сц",
+            AutoSize = true,
+            ForeColor = MainText,
+            Font = new Font("Segoe UI Semibold", 22),
+            Margin = Padding.Empty,
+            TextAlign = ContentAlignment.MiddleCenter
+        });
+        brand.Controls.Add(new Label
+        {
+            Text = "micro",
+            AutoSize = true,
+            ForeColor = Color.FromArgb(239, 68, 68),
+            Font = new Font("Segoe UI Semibold", 22),
+            Margin = new Padding(-7, 0, 0, 0),
+            TextAlign = ContentAlignment.MiddleCenter
+        });
+
+        var headerActions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Right,
+            AutoSize = true,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = BackgroundColor,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty
+        };
+
+        Button HeaderButton(string caption, int width)
+        {
+            var button = new Button
+            {
+                Text = caption,
+                Width = width,
+                Height = 34,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = PanelColor,
+                ForeColor = MainText,
+                Font = new Font("Segoe UI Semibold", 9),
+                Cursor = Cursors.Hand,
+                TabStop = false,
+                Margin = new Padding(0, 0, 8, 0)
+            };
+            AppTheme.StyleButton(button);
+            button.Font = new Font("Segoe UI Semibold", 9);
+            return button;
+        }
+
+        var deviceManager = HeaderButton("Диспетчер устройств", 164);
+        deviceManager.Click += (_, _) => RunWindowsTool("devmgmt.msc", "Диспетчер устройств");
+
+        var diskManagement = HeaderButton("Управление дисками", 154);
+        diskManagement.Click += (_, _) => RunWindowsTool("diskmgmt.msc", "Управление дисками");
+
+        var refresh = HeaderButton("Обновить сведения", 158);
+        refresh.Margin = Padding.Empty;
+        refresh.Click += (_, _) => RefreshAll();
+
+        headerActions.Controls.Add(deviceManager);
+        headerActions.Controls.Add(diskManagement);
+        headerActions.Controls.Add(refresh);
+
+        header.Controls.Add(headerActions);
+        header.Controls.Add(brand);
+        void AlignBrand()
+        {
+            brand.Location = new Point(
+                0,
+                Math.Max(0, (header.ClientSize.Height - brand.Height) / 2));
+        }
+        brand.SizeChanged += (_, _) => AlignBrand();
+        header.Resize += (_, _) => AlignBrand();
+        AlignBrand();
+
+        root.Controls.Add(header, 0, 0);
+
+        // Температуры
+        var temps = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 4,
+            RowCount = 1,
+            BackColor = BackgroundColor,
+            Padding = Padding.Empty,
+            Margin = new Padding(4)
+        };
+
+        for (int i = 0; i < 4; i++)
+            temps.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 25));
+
+        temps.Controls.Add(MetricCard("Процессор", _cpuTemp), 0, 0);
+        temps.Controls.Add(MetricCard("Видеокарта", _gpuTemp), 1, 0);
+        temps.Controls.Add(MetricCard("Накопитель", _diskTemp), 2, 0);
+        temps.Controls.Add(MetricCard("Датчики", _tempNote), 3, 0);
+
+        root.Controls.Add(temps, 0, 1);
+
+        // Быстрые тесты
+        var testsCard = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = PanelColor,
+            Padding = new Padding(10),
+            Margin = new Padding(4)
+        };
+
+        var testsLayout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 3,
+            BackColor = PanelColor,
+            Padding = new Padding(2, 0, 2, 0),
+            Margin = Padding.Empty
+        };
+
+        for (int i = 0; i < 3; i++)
+            testsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
+
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+
+        var testsTitle = SectionTitle("Быстрые тесты");
+        testsLayout.Controls.Add(testsTitle, 0, 0);
+        testsLayout.SetColumnSpan(testsTitle, 3);
+
+        var topTests = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = PanelColor,
+            Margin = Padding.Empty
+        };
+        var keyboardTest = TestButton("keyboard", "Клавиатура", () =>
+        {
+            using var form = new KeyboardTestForm();
+            form.ShowDialog(this);
+        });
+        var screenTest = TestButton("display", "Экран", () =>
+        {
+            using var form = new ScreenTestForm();
+            form.ShowDialog(this);
+        });
+        var audioTest = TestButton("audio", "Аудио", () =>
+        {
+            using var form = new SoundTestForm();
+            form.ShowDialog(this);
+        });
+        topTests.Controls.Add(keyboardTest);
+        topTests.Controls.Add(screenTest);
+        topTests.Controls.Add(audioTest);
+
+        void AlignTopTests()
+        {
+            const int gap = 12;
+            int available = Math.Max(0, topTests.ClientSize.Width);
+            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap * 2) / 3));
+            keyboardTest.Width = buttonWidth;
+            screenTest.Width = buttonWidth;
+            audioTest.Width = buttonWidth;
+
+            int totalWidth = buttonWidth * 3 + gap * 2;
+            int startX = Math.Max(0, (available - totalWidth) / 2);
+            int y = Math.Max(0, (topTests.ClientSize.Height - keyboardTest.Height) / 2);
+            keyboardTest.Location = new Point(startX, y);
+            screenTest.Location = new Point(startX + buttonWidth + gap, y);
+            audioTest.Location = new Point(startX + (buttonWidth + gap) * 2, y);
+        }
+        topTests.Resize += (_, _) => AlignTopTests();
+        AlignTopTests();
+
+        testsLayout.Controls.Add(topTests, 0, 1);
+        testsLayout.SetColumnSpan(topTests, 3);
+
+        var bottomTests = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = PanelColor,
+            Margin = Padding.Empty
+        };
+        var cameraTest = TestButton("camera", "Камера", () =>
+        {
+            using var form = new CameraTestForm();
+            form.ShowDialog(this);
+        });
+        var batteryTest = TestButton("battery", "Аккумулятор", () =>
+        {
+            using var form = new BatteryTestForm();
+            form.ShowDialog(this);
+        });
+        var refreshRateTest = TestButton("display", "Частота Гц", () =>
+        {
+            using var form = new DisplayRefreshRateTestForm();
+            form.ShowDialog(this);
+        });
+        bottomTests.Controls.Add(cameraTest);
+        bottomTests.Controls.Add(batteryTest);
+        bottomTests.Controls.Add(refreshRateTest);
+
+        void AlignBottomTests()
+        {
+            const int gap = 12;
+            int available = Math.Max(0, bottomTests.ClientSize.Width);
+            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap * 2) / 3));
+            cameraTest.Width = buttonWidth;
+            batteryTest.Width = buttonWidth;
+            refreshRateTest.Width = buttonWidth;
+            int totalWidth = buttonWidth * 3 + gap * 2;
+            int startX = Math.Max(0, (available - totalWidth) / 2);
+            int y = Math.Max(0, (bottomTests.ClientSize.Height - cameraTest.Height) / 2);
+            cameraTest.Location = new Point(startX, y);
+            batteryTest.Location = new Point(startX + buttonWidth + gap, y);
+            refreshRateTest.Location = new Point(startX + (buttonWidth + gap) * 2, y);
+        }
+        bottomTests.Resize += (_, _) => AlignBottomTests();
+        AlignBottomTests();
+
+        testsLayout.Controls.Add(bottomTests, 0, 2);
+        testsLayout.SetColumnSpan(bottomTests, 3);
+
+        // Динамики и микрофон объединены в одном окне «Аудио».
+
+        testsCard.Controls.Add(testsLayout);
+        root.Controls.Add(testsCard, 0, 2);
+
+        // Нижняя часть: три равных по ширине блока.
+        var bottom = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = BackgroundColor,
+            Padding = Padding.Empty,
+            Margin = new Padding(4)
+        };
+
+        for (int i = 0; i < 3; i++)
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
+
+        bottom.Controls.Add(
+            InfoCard("Сведения о системе",
+                ("Компьютер", _device),
+                ("Windows", _os),
+                ("Процессор", _cpu),
+                ("Оперативная память", _ram)),
+            0, 0);
+
+        bottom.Controls.Add(
+            InfoCard("Оборудование",
+                ("Видеокарта", _gpu),
+                ("Накопители", _drives),
+                ("Экран", _display),
+                ("Аккумулятор", _battery),
+                ("Износ батареи", _wear)),
+            1, 0);
+
+        var logCard = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = PanelColor,
+            Padding = new Padding(14),
+            Margin = new Padding(4)
+        };
+
+        var logTitle = new Label
+        {
+            Text = "Состояние диагностики",
+            Dock = DockStyle.Top,
+            Height = 30,
+            Font = new Font("Segoe UI Semibold", 11),
+            ForeColor = MainText,
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+
+        logCard.Controls.Add(_log);
+        logCard.Controls.Add(logTitle);
+
+        bottom.Controls.Add(logCard, 2, 0);
+        root.Controls.Add(bottom, 0, 3);
+    }
+
+    private static Panel MetricCard(string name, Label value)
+    {
+        var panel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = PanelColor,
+            Margin = new Padding(3),
+            Padding = new Padding(10)
+        };
+
+        var heading = new Label
+        {
+            Text = name,
+            Dock = DockStyle.Top,
+            Height = 23,
+            ForeColor = SecondaryText,
+            Font = new Font("Segoe UI", 9)
+        };
+
+        value.Dock = DockStyle.Fill;
+        value.Font = new Font("Segoe UI Semibold", 17);
+        value.ForeColor = MainText;
+        value.TextAlign = ContentAlignment.MiddleLeft;
+        value.AutoEllipsis = true;
+
+        panel.Controls.Add(value);
+        panel.Controls.Add(heading);
+
+        return panel;
+    }
+
+    private static Panel InfoCard(
+        string title,
+        params (string Name, Label Value)[] rows)
+    {
+        var panel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = PanelColor,
+            Margin = new Padding(4),
+            Padding = new Padding(10),
+            AutoScroll = true
+        };
+
+        var table = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = rows.Length + 1,
+            BackColor = PanelColor,
+            Margin = Padding.Empty
+        };
+
+        table.ColumnStyles.Add(
+            new ColumnStyle(SizeType.Absolute, 112));
+        table.ColumnStyles.Add(
+            new ColumnStyle(SizeType.Percent, 100));
+
+        table.RowStyles.Add(
+            new RowStyle(SizeType.Absolute, 30));
+
+        var heading = new Label
+        {
+            Text = title,
+            Font = new Font("Segoe UI Semibold", 10),
+            ForeColor = MainText,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+
+        table.Controls.Add(heading, 0, 0);
+        table.SetColumnSpan(heading, 2);
+
+        for (int i = 0; i < rows.Length; i++)
+        {
+            table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            var name = new Label
+            {
+                Text = rows[i].Name,
+                ForeColor = SecondaryText,
+                AutoSize = true,
+                MaximumSize = new Size(108, 0),
+                Margin = new Padding(0, 5, 5, 7),
+                TextAlign = ContentAlignment.TopLeft
+            };
+
+            var value = rows[i].Value;
+            value.Dock = DockStyle.None;
+            value.AutoSize = true;
+            value.AutoEllipsis = false;
+            value.MaximumSize = new Size(260, 0);
+            value.Font = new Font("Segoe UI", 8.5f);
+            value.ForeColor = MainText;
+            value.Margin = new Padding(0, 5, 0, 7);
+            value.TextAlign = ContentAlignment.TopLeft;
+
+            table.Controls.Add(name, 0, i + 1);
+            table.Controls.Add(value, 1, i + 1);
+        }
+
+        AppTheme.ApplyDarkScrollBars(panel);
+        panel.Controls.Add(table);
+        return panel;
+    }
+
+    private static Label SectionTitle(string text)
+    {
+        return new Label
+        {
+            Text = text,
+            Font = new Font("Segoe UI Semibold", 11),
+            ForeColor = MainText,
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 5)
+        };
+    }
+
+    private static Label ValueLabel(string text = "")
+    {
+        return new Label
+        {
+            Text = text,
+            AutoSize = false,
+            ForeColor = MainText,
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+    }
+
+    private static Button TestButton(
+        string iconName,
+        string title,
+        Action action)
+    {
+        var button = new Button
+        {
+            Size = new Size(164, 38),
+            Anchor = AnchorStyles.None,
+            Margin = new Padding(2),
+            TabStop = false
+        };
+
+        AppTheme.StyleQuickTestButton(button, title, iconName);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    private void RunWindowsTool(string command, string title)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(command)
+            {
+                UseShellExecute = true
+            });
+            Log($"Открыта оснастка Windows: {title}.");
+        }
+        catch (Exception ex)
+        {
+            Log($"Не удалось открыть «{title}»: {ex.Message}");
+            ShowInfo(title, $"Не удалось открыть оснастку Windows.\n\n{ex.Message}");
+        }
+    }
+
+    private void UpdateLogScrollBar()
+    {
+        if (_updatingLogScrollBar || _log.IsDisposed || !_log.IsHandleCreated)
+            return;
+
+        _updatingLogScrollBar = true;
+        try
+        {
+            var available = new Size(Math.Max(1, _log.ClientSize.Width - 4), 1000000);
+            var measured = TextRenderer.MeasureText(
+                _log.Text + " ",
+                _log.Font,
+                available,
+                TextFormatFlags.TextBoxControl | TextFormatFlags.WordBreak);
+            var required = measured.Height > _log.ClientSize.Height
+                ? ScrollBars.Vertical
+                : ScrollBars.None;
+
+            if (_log.ScrollBars != required)
+            {
+                int selection = _log.SelectionStart;
+                _log.ScrollBars = required;
+                AppTheme.ApplyDarkScrollBars(_log);
+                _log.SelectionStart = Math.Min(selection, _log.TextLength);
+                _log.ScrollToCaret();
+            }
+        }
+        finally
+        {
+            _updatingLogScrollBar = false;
+        }
+    }
+
+    private void RefreshAll()
+    {
+        try
+        {
+            var s = _system.Read();
+
+            _device.Text = s.DeviceName;
+            _os.Text = s.OperatingSystem;
+            _cpu.Text = s.Processor;
+            _ram.Text = s.Memory;
+            _gpu.Text = s.Graphics;
+            _drives.Text = s.Drives;
+            _display.Text = s.Display;
+            _battery.Text = s.Battery;
+            _wear.Text = s.BatteryWear;
+
+            Log("Сведения о системе обновлены.");
+        }
+        catch (Exception ex)
+        {
+            Log("Не удалось прочитать сведения: " + ex.Message);
+        }
+
+        RefreshTemperatures();
+    }
+
+    private void RefreshTemperatures()
+    {
+        try
+        {
+            var values = _temperatures.ReadTemperatures();
+
+            var cpu = values
+                .Where(x => x.Kind.Contains(
+                    "Cpu", StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.Value)
+                .ToArray();
+
+            var gpu = values
+                .Where(x => x.Kind.Contains(
+                    "Gpu", StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.Value)
+                .ToArray();
+
+            var disk = values
+                .Where(x =>
+                    x.Kind.Contains("Storage", StringComparison.OrdinalIgnoreCase) ||
+                    x.Kind.Contains("Nvme", StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.Value)
+                .ToArray();
+
+            _cpuTemp.Text = cpu.Length > 0
+                ? $"{cpu.Max():0} °C"
+                : "Нет данных";
+
+            _gpuTemp.Text = gpu.Length > 0
+                ? $"{gpu.Max():0} °C"
+                : "Нет данных";
+
+            _diskTemp.Text = disk.Length > 0
+                ? $"{disk.Max():0} °C"
+                : "Нет данных";
+
+            _tempNote.Text = values.Count > 0
+                ? $"Доступно: {values.Count}"
+                : "Не обнаружены";
+
+            if (cpu.Length == 0)
+            {
+                var diagnostic = _temperatures.DiagnosticSummary;
+                if (!string.IsNullOrWhiteSpace(diagnostic) &&
+                    !string.Equals(diagnostic, _lastCpuDiagnostic, StringComparison.Ordinal))
+                {
+                    Log("Диагностика датчиков: " + diagnostic);
+                    _lastCpuDiagnostic = diagnostic;
+                }
+            }
+            else
+            {
+                _lastCpuDiagnostic = "";
+            }
+
+        }
+        catch (Exception ex)
+        {
+            _tempNote.Text = "Ошибка опроса";
+            Log("Ошибка чтения датчиков: " + ex.Message);
+        }
+    }
+
+    private void RunBatteryReport()
+    {
+        try
+        {
+            var path = Path.Combine(
+                AppContext.BaseDirectory,
+                "Reports",
+                "Отчёт-батареи.html");
+
+            var psi = new ProcessStartInfo(
+                "powercfg",
+                $"/batteryreport /output \"{path}\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using var process = Process.Start(psi);
+            process?.WaitForExit(10000);
+
+            if (File.Exists(path))
+            {
+                Log("Создан отчёт батареи: " + path);
+
+                Process.Start(new ProcessStartInfo(path)
+                {
+                    UseShellExecute = true
+                });
+            }
+            else
+            {
+                Log("Windows не смогла сформировать отчёт батареи.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log("Ошибка отчёта батареи: " + ex.Message);
+        }
+    }
+
+    private void ShowInfo(string title, string message)
+    {
+        MessageBox.Show(
+            this,
+            message,
+            title,
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
+    }
+
+    private void Log(string message)
+    {
+        _log.AppendText(
+            $"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+        UpdateLogScrollBar();
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        _timer.Stop();
+        _timer.Dispose();
+        _temperatures.Dispose();
+
+        base.OnFormClosed(e);
+    }
+}
