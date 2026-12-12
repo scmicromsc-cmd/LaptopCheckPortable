@@ -241,6 +241,20 @@ internal static class AppTheme
                     graphics.DrawLine(pen, 13f, 12.5f, 11f, 16.2f);
                     break;
 
+                case "usb":
+                    graphics.DrawLine(pen, 12f, 20.5f, 12f, 4f);
+                    graphics.DrawLine(pen, 12f, 4f, 9.5f, 6.5f);
+                    graphics.DrawLine(pen, 12f, 4f, 14.5f, 6.5f);
+                    graphics.DrawLine(pen, 12f, 11f, 6f, 11f);
+                    graphics.DrawLine(pen, 6f, 11f, 6f, 7.5f);
+                    graphics.DrawLine(pen, 12f, 15f, 18f, 15f);
+                    graphics.DrawLine(pen, 18f, 15f, 18f, 18f);
+                    graphics.DrawLine(pen, 12f, 20.5f, 9.5f, 18f);
+                    graphics.DrawLine(pen, 12f, 20.5f, 14.5f, 18f);
+                    graphics.DrawEllipse(pen, 4.5f, 5.5f, 3f, 3f);
+                    graphics.DrawRectangle(pen, 16.5f, 18f, 3f, 3f);
+                    break;
+
                 default:
                     graphics.DrawEllipse(pen, 5f, 5f, 14f, 14f);
                     graphics.DrawLine(pen, 12f, 8f, 12f, 12f);
