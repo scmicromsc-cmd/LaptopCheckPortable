@@ -37,8 +37,8 @@ public sealed class KeyboardTestForm : Form
     public KeyboardTestForm()
     {
         Text = "Проверка клавиатуры";
-        Size = new Size(1080, 470);
-        MinimumSize = new Size(1020, 440);
+        Size = new Size(1050, 470);
+        MinimumSize = new Size(1030, 440);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = BackgroundColor;
         ForeColor = TextColor;
@@ -253,11 +253,11 @@ public sealed class KeyboardTestForm : Form
         var nav = CreateKeySection(new Padding(0, 0, 6, 0));
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("Insert", Keys.Insert, 50), ("Home", Keys.Home, 50), ("Page Up", Keys.PageUp, 50)
+            ("Insert", Keys.Insert, 50), ("Home", Keys.Home, 50), ("PgUp", Keys.PageUp, 50)
         });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("Delete", Keys.Delete, 50), ("End", Keys.End, 50), ("Page Down", Keys.PageDown, 50)
+            ("Delete", Keys.Delete, 50), ("End", Keys.End, 50), ("PgDn", Keys.PageDown, 50)
         });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
@@ -301,7 +301,7 @@ public sealed class KeyboardTestForm : Form
         AddGridKey(num, "1", Keys.NumPad1, 0, 3);
         AddGridKey(num, "2", Keys.NumPad2, 1, 3);
         AddGridKey(num, "3", Keys.NumPad3, 2, 3);
-        AddGridKey(num, "Enter", Keys.Enter, 3, 3, rowSpan: 2);
+        AddGridKey(num, "Ent", Keys.Enter, 3, 3, rowSpan: 2);
         AddGridKey(num, "0", Keys.NumPad0, 0, 4, columnSpan: 2);
         AddGridKey(num, ".", Keys.Decimal, 2, 4);
 
@@ -340,7 +340,9 @@ public sealed class KeyboardTestForm : Form
             FlatStyle = FlatStyle.Flat,
             BackColor = KeyColor,
             ForeColor = TextColor,
-            Font = new Font("Segoe UI Semibold", 8.5f),
+            Font = new Font("Segoe UI Semibold", text == "Num" ? 7.5f : 8.5f),
+            TextAlign = ContentAlignment.MiddleCenter,
+            AutoEllipsis = true,
             TabStop = false,
             UseVisualStyleBackColor = false,
             Cursor = Cursors.Default

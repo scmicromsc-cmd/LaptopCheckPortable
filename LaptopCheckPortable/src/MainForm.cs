@@ -97,7 +97,8 @@ public sealed class MainForm : Form
         var header = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = BackgroundColor
+            BackColor = BackgroundColor,
+            Margin = new Padding(4)
         };
 
         var brand = new FlowLayoutPanel
@@ -195,7 +196,8 @@ public sealed class MainForm : Form
             ColumnCount = 4,
             RowCount = 1,
             BackColor = BackgroundColor,
-            Padding = Padding.Empty
+            Padding = Padding.Empty,
+            Margin = new Padding(4)
         };
 
         for (int i = 0; i < 4; i++)
@@ -215,7 +217,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
             Padding = new Padding(10),
-            Margin = new Padding(3)
+            Margin = new Padding(4)
         };
 
         var testsLayout = new TableLayoutPanel
@@ -326,7 +328,8 @@ public sealed class MainForm : Form
             ColumnCount = 3,
             RowCount = 1,
             BackColor = BackgroundColor,
-            Padding = Padding.Empty
+            Padding = Padding.Empty,
+            Margin = new Padding(4)
         };
 
         for (int i = 0; i < 3; i++)

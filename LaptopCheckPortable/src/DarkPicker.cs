@@ -36,9 +36,9 @@ internal sealed class DarkPicker : Control
                  ControlStyles.ResizeRedraw |
                  ControlStyles.Selectable, true);
 
-        Size = new Size(220, 36);
-        MinimumSize = new Size(0, 36);
-        Font = new Font("Segoe UI", 9.5f);
+        Size = new Size(220, 30);
+        MinimumSize = new Size(0, 30);
+        Font = new Font("Segoe UI", 9f);
         ForeColor = AppTheme.PrimaryText;
         BackColor = AppTheme.Surface;
         Cursor = Cursors.Hand;
@@ -68,7 +68,7 @@ internal sealed class DarkPicker : Control
             ? _items[_selectedIndex]
             : "Выберите устройство";
 
-        var textBounds = new Rectangle(11, 1, Math.Max(1, Width - 38), Height - 2);
+        var textBounds = new Rectangle(10, 1, Math.Max(1, Width - 36), Height - 2);
         TextRenderer.DrawText(
             g,
             caption,
@@ -126,7 +126,7 @@ internal sealed class DarkPicker : Control
             BackColor = AppTheme.ButtonBorder,
             Padding = new Padding(1),
             AutoScaleMode = AutoScaleMode.None,
-            Size = new Size(Math.Max(180, Width), Math.Min(242, _items.Count * 32 + 2))
+            Size = new Size(Math.Max(160, Width), Math.Min(212, _items.Count * 28 + 2))
         };
 
         var list = new ListBox
@@ -134,7 +134,7 @@ internal sealed class DarkPicker : Control
             Dock = DockStyle.Fill,
             BorderStyle = BorderStyle.None,
             DrawMode = DrawMode.OwnerDrawFixed,
-            ItemHeight = 32,
+            ItemHeight = 28,
             IntegralHeight = false,
             BackColor = AppTheme.Surface,
             ForeColor = AppTheme.PrimaryText,
