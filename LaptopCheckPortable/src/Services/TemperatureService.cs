@@ -168,7 +168,7 @@ public sealed class TemperatureService : IDisposable
 
     public void SetFanAuto(string fanId)
     {
-        var control = FindFanSensor(fanId).Control;
+        var control = GetFanControl(FindFanSensor(fanId));
         if (control is null || control.ControlMode == ControlMode.Undefined)
             throw new InvalidOperationException("Управление этим вентилятором не поддерживается.");
         control.SetDefault();
