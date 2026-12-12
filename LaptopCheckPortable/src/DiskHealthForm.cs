@@ -111,7 +111,7 @@ public sealed class DiskHealthForm : Form
         var card = new Panel
         {
             Width = Math.Max(640, _list.ClientSize.Width - 28),
-            Height = 236,
+            Height = 220,
             BackColor = AppTheme.Surface,
             Margin = new Padding(0, 0, 0, 12),
             Padding = new Padding(14)
@@ -128,7 +128,7 @@ public sealed class DiskHealthForm : Form
         };
         var health = new Label
         {
-            Text = disk.Health,
+            Text = "Здоровье: " + disk.Health,
             Location = new Point(card.Width - 166, 12),
             Size = new Size(148, 26),
             TextAlign = ContentAlignment.MiddleRight,
@@ -148,15 +148,13 @@ public sealed class DiskHealthForm : Form
         AddRow(card, 78, "Объём", disk.Capacity, "Подключение", disk.BusType);
         AddRow(card, 108, "Температура", Format(disk.Temperature, " °C"),
             "Макс. рабочая", Format(disk.TemperatureMax, " °C"));
-        AddRow(card, 138, "Износ", Format(disk.Wear, "%"),
-            "Часы работы", Format(disk.PowerOnHours, " ч"));
-        AddRow(card, 168, "Ошибки чтения", Format(disk.ReadErrorsTotal),
-            "Ошибки записи", Format(disk.WriteErrorsTotal));
+        AddRow(card, 138, "Износ ресурса", Format(disk.Wear, "%"),
+            "Время работы", FormatDuration(disk.PowerOnHours));
 
         var note = new Label
         {
             Text = disk.Details,
-            Location = new Point(14, 194),
+            Location = new Point(14, 174),
             Size = new Size(card.Width - 28, 34),
             AutoEllipsis = true,
             ForeColor = AppTheme.SecondaryText,
@@ -216,6 +214,17 @@ public sealed class DiskHealthForm : Form
     private static string Format(int? value, string suffix = "") =>
         value.HasValue ? value.Value.ToString() + suffix : "Нет данных";
 
-    private static string Format(ulong? value, string suffix = "") =>
-        value.HasValue ? value.Value.ToString("N0") + suffix : "Нет данных";
+    private static string FormatDuration(ulong? hours)
+    {
+        if (!hours.HasValue)
+            return "Нет данных";
+
+        ulong days = hours.Value / 24;
+        ulong remainingHours = hours.Value % 24;
+        if (days == 0)
+            return $"{remainingHours} ч.";
+        if (remainingHours == 0)
+            return $"{days} дн.";
+        return $"{days} дн., {remainingHours} ч.";
+    }
 }
