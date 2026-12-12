@@ -29,7 +29,6 @@ public sealed class MainForm : Form
     private readonly Label _gpuTemp = ValueLabel("Нет данных");
     private readonly Label _pchTemp = ValueLabel("Нет данных");
     private readonly Label _diskTemp = ValueLabel("Нет данных");
-    private readonly Label _tempNote = ValueLabel("Опрос...");
     private string _lastCpuDiagnostic = "";
     private bool _updatingLogScrollBar;
 
@@ -194,22 +193,21 @@ public sealed class MainForm : Form
         var temps = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 5,
+            ColumnCount = 4,
             RowCount = 1,
             BackColor = BackgroundColor,
             Padding = Padding.Empty,
             Margin = new Padding(4)
         };
 
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 4; i++)
             temps.ColumnStyles.Add(
-                new ColumnStyle(SizeType.Percent, 20));
+                new ColumnStyle(SizeType.Percent, 25));
 
         temps.Controls.Add(MetricCard("Процессор", _cpuTemp), 0, 0);
         temps.Controls.Add(MetricCard("Видеокарта", _gpuTemp), 1, 0);
         temps.Controls.Add(MetricCard("PCH / чипсет", _pchTemp), 2, 0);
         temps.Controls.Add(MetricCard("Накопители", _diskTemp), 3, 0);
-        temps.Controls.Add(MetricCard("Датчики", _tempNote), 4, 0);
 
         root.Controls.Add(temps, 0, 1);
 
@@ -678,10 +676,6 @@ public sealed class MainForm : Form
                 ? string.Join(Environment.NewLine, disks.Select((disk, index) => $"SSD {index + 1}: {disk.Temperature:0} °C"))
                 : "Нет данных";
 
-            _tempNote.Text = values.Count > 0
-                ? $"Доступно: {values.Count}"
-                : "Не обнаружены";
-
             if (cpu.Length == 0)
             {
                 var diagnostic = _temperatures.DiagnosticSummary;
@@ -700,7 +694,6 @@ public sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            _tempNote.Text = "Ошибка опроса";
             Log("Ошибка чтения датчиков: " + ex.Message);
         }
     }
