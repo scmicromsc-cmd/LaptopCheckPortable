@@ -180,7 +180,7 @@ public sealed class KeyboardTestForm : Form
         var function = new FlowLayoutPanel
         {
             Dock = DockStyle.None,
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            Anchor = AnchorStyles.Top | AnchorStyles.Left,
             AutoSize = true,
             WrapContents = false,
             FlowDirection = FlowDirection.LeftToRight,
