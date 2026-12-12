@@ -141,7 +141,6 @@ public sealed class CameraTestForm : Form
         _devices.FlatStyle = FlatStyle.Flat;
         details.Controls.Add(_devices, 0, 1);
 
-        details.Controls.Add(MetricLabel("Состояние", "Ожидание"), 0, 2);
         _status.Text = "Поиск камер…";
         ConfigureMetric(_status);
         details.Controls.Add(_status, 0, 2);
@@ -166,6 +165,7 @@ public sealed class CameraTestForm : Form
 
         _start.Text = "Запустить";
         _start.Dock = DockStyle.Fill;
+        _start.Enabled = false;
         AppTheme.StyleButton(_start);
         _start.Click += async (_, _) => await StartCameraAsync();
         details.Controls.Add(_start, 0, 6);
@@ -269,6 +269,7 @@ public sealed class CameraTestForm : Form
         finally
         {
             _refresh.Enabled = true;
+            _start.Enabled = _availableDevices.Count > 0;
         }
     }
 
