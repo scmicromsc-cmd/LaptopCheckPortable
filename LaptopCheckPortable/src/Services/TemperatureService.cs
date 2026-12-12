@@ -5,6 +5,7 @@ namespace LaptopCheck.Services;
 public sealed class TemperatureService : IDisposable
 {
     public sealed record TemperatureReading(string Name, float Value, string Kind, string HardwareName, string SensorName);
+    public sealed record FanReading(string Id, string Name, float? Rpm, bool CanControl, float MinControlValue, float MaxControlValue);
     private readonly Computer _computer = new()
     {
         IsCpuEnabled = true,
@@ -98,6 +99,105 @@ public sealed class TemperatureService : IDisposable
 
         foreach (var child in children)
             ReadHardwareTree(child, result);
+    }
+
+    public IReadOnlyList<FanReading> ReadFanSensors()
+    {
+        var result = new List<FanReading>();
+        if (_disposed || !_opened) return result;
+
+        foreach (var hardware in _computer.Hardware)
+            ReadFanHardwareTree(hardware, result);
+
+        return result
+            .Where(x => x.Rpm is null || (float.IsFinite(x.Rpm.Value) && x.Rpm.Value >= 0 && x.Rpm.Value <= 100000))
+            .GroupBy(x => x.Id, StringComparer.Ordinal)
+            .Select(x => x.First())
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static void ReadFanHardwareTree(IHardware hardware, List<FanReading> result)
+    {
+        try
+        {
+            hardware.Update();
+            foreach (var sensor in hardware.Sensors)
+            {
+                if (sensor.SensorType != SensorType.Fan) continue;
+                float? rpm = sensor.Value is float value && float.IsFinite(value) ? value : null;
+                bool canControl = false;
+                float min = 0, max = 0;
+                try
+                {
+                    var control = sensor.Control;
+                    if (control is not null && control.ControlMode != ControlMode.Undefined &&
+                        float.IsFinite(control.MinSoftwareValue) && float.IsFinite(control.MaxSoftwareValue) &&
+                        control.MaxSoftwareValue > control.MinSoftwareValue)
+                    {
+                        canControl = true;
+                        min = control.MinSoftwareValue;
+                        max = control.MaxSoftwareValue;
+                    }
+                }
+                catch { /* RPM can be available without a supported control interface. */ }
+                result.Add(new FanReading(sensor.Identifier.ToString(),
+                    $"{hardware.Name} · {sensor.Name}", rpm, canControl, min, max));
+            }
+        }
+        catch { /* One unavailable controller must not hide other fans. */ }
+        try
+        {
+            foreach (var child in hardware.SubHardware)
+                ReadFanHardwareTree(child, result);
+        }
+        catch { }
+    }
+
+    public void SetFanSpeed(string fanId, float percent)
+    {
+        if (!float.IsFinite(percent) || percent < 0 || percent > 100)
+            throw new ArgumentOutOfRangeException(nameof(percent));
+        var control = FindFanSensor(fanId).Control;
+        if (control is null || control.ControlMode == ControlMode.Undefined)
+            throw new InvalidOperationException("Управление этим вентилятором не поддерживается.");
+        float value = control.MinSoftwareValue +
+            (control.MaxSoftwareValue - control.MinSoftwareValue) * (percent / 100f);
+        control.SetSoftware(value);
+    }
+
+    public void SetFanAuto(string fanId)
+    {
+        var control = FindFanSensor(fanId).Control;
+        if (control is null || control.ControlMode == ControlMode.Undefined)
+            throw new InvalidOperationException("Управление этим вентилятором не поддерживается.");
+        control.SetDefault();
+    }
+
+    private ISensor FindFanSensor(string fanId)
+    {
+        if (_disposed || !_opened)
+            throw new InvalidOperationException("Доступ к датчикам недоступен.");
+        foreach (var hardware in _computer.Hardware)
+        {
+            var found = FindFanSensor(hardware, fanId);
+            if (found is not null) return found;
+        }
+        throw new InvalidOperationException("Вентилятор больше не обнаружен.");
+    }
+
+    private static ISensor? FindFanSensor(IHardware hardware, string fanId)
+    {
+        foreach (var sensor in hardware.Sensors)
+            if (sensor.SensorType == SensorType.Fan &&
+                string.Equals(sensor.Identifier.ToString(), fanId, StringComparison.Ordinal))
+                return sensor;
+        foreach (var child in hardware.SubHardware)
+        {
+            var found = FindFanSensor(child, fanId);
+            if (found is not null) return found;
+        }
+        return null;
     }
 
     private static void AppendHardwareDiagnostic(IHardware hardware, List<string> lines, int depth)
