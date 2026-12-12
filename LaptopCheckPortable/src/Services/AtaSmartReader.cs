@@ -49,7 +49,7 @@ internal static class AtaSmartReader
         input[9] = 0xA0;           // master device
         input[10] = SmartCommand;  // command
         input[12] = (byte)physicalDriveNumber; // physical drive number
-        input[13] = 0xA0;          // SMART signature
+        input[13] = 0;             // reserved
 
         // SENDCMDOUTPARAMS header (16 bytes) + one 512-byte SMART sector.
         var output = new byte[528];
@@ -87,7 +87,12 @@ internal static class AtaSmartReader
                 case 197: pending = raw; break;
                 case 198: uncorrectable = raw; break;
                 case 199: crc = raw; break;
-                case 194: temperature = (int)(raw & 0xFF); break;
+                case 190:
+                    temperature ??= ReadTemperature(raw);
+                    break;
+                case 194:
+                    temperature = ReadTemperature(raw);
+                    break;
             }
         }
 
@@ -96,6 +101,12 @@ internal static class AtaSmartReader
             return null;
 
         return new AtaSmartData(reallocated, pending, uncorrectable, crc, temperature);
+    }
+
+    private static int? ReadTemperature(ulong raw)
+    {
+        int value = (int)(raw & 0xFF);
+        return value is >= 1 and <= 150 ? value : null;
     }
 
     private static ulong ReadRaw48(ReadOnlySpan<byte> bytes)
