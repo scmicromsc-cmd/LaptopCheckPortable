@@ -7,7 +7,8 @@ internal sealed record AtaSmartData(
     ulong? ReallocatedSectors,
     ulong? PendingSectors,
     ulong? UncorrectableSectors,
-    ulong? UdmaCrcErrors);
+    ulong? UdmaCrcErrors,
+    int? Temperature);
 
 internal static class AtaSmartReader
 {
@@ -70,6 +71,7 @@ internal static class AtaSmartReader
         ulong? pending = null;
         ulong? uncorrectable = null;
         ulong? crc = null;
+        int? temperature = null;
 
         // ATA SMART attribute table: 30 twelve-byte records, starting at byte 2.
         for (int offset = 2; offset + 12 <= 362; offset += 12)
@@ -85,14 +87,15 @@ internal static class AtaSmartReader
                 case 197: pending = raw; break;
                 case 198: uncorrectable = raw; break;
                 case 199: crc = raw; break;
+                case 194: temperature = (int)(raw & 0xFF); break;
             }
         }
 
         if (!reallocated.HasValue && !pending.HasValue &&
-            !uncorrectable.HasValue && !crc.HasValue)
+            !uncorrectable.HasValue && !crc.HasValue && !temperature.HasValue)
             return null;
 
-        return new AtaSmartData(reallocated, pending, uncorrectable, crc);
+        return new AtaSmartData(reallocated, pending, uncorrectable, crc, temperature);
     }
 
     private static ulong ReadRaw48(ReadOnlySpan<byte> bytes)
