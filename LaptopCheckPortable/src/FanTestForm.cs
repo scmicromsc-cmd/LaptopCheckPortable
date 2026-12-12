@@ -20,6 +20,7 @@ public sealed class FanTestForm : Form
     private string? _manualFanId;
     private DateTime _manualUntil;
     private bool _updatingList;
+    private bool _refreshing;
 
     public FanTestForm(TemperatureService service)
     {
@@ -30,6 +31,8 @@ public sealed class FanTestForm : Form
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
         ForeColor = TextColor;
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+        UpdateStyles();
         Font = new Font("Segoe UI", 9.5f);
         AppTheme.ApplyWindowChrome(this);
         BuildLayout();
@@ -42,8 +45,16 @@ public sealed class FanTestForm : Form
                 RestoreFan(_manualFanId, "");
             UpdateSelectedFan();
         };
-        _timer.Tick += (_, _) => RefreshFans();
-        Shown += (_, _) => { RefreshFans(); _timer.Start(); };
+        _timer.Tick += async (_, _) => await RefreshFansAsync();
+        Shown += (_, _) =>
+        {
+            _rpm.Text = "Поиск вентиляторов…";
+            _status.Text = "Получаем показания датчиков. Окно уже готово к работе.";
+            _fullSpeed.Enabled = false;
+            _auto.Enabled = false;
+            _timer.Start();
+            BeginInvoke(new Action(async () => await RefreshFansAsync()));
+        };
         FormClosing += (_, e) =>
         {
             _timer.Stop();
@@ -126,11 +137,14 @@ public sealed class FanTestForm : Form
         root.Controls.Add(footer, 0, 5);
     }
 
-    private void RefreshFans()
+    private async Task RefreshFansAsync()
     {
+        if (_refreshing || IsDisposed || !IsHandleCreated) return;
+        _refreshing = true;
         try
         {
-            var readings = _service.ReadFanSensors();
+            var readings = await Task.Run(() => _service.ReadFanSensors());
+            if (IsDisposed || !IsHandleCreated) return;
             string? selectedId = (_fans.SelectedItem as TemperatureService.FanReading)?.Id;
             _updatingList = true;
             try
@@ -163,9 +177,14 @@ public sealed class FanTestForm : Form
         }
         catch (Exception ex)
         {
+            if (IsDisposed || !IsHandleCreated) return;
             _rpm.Text = "Не удалось прочитать обороты";
             _status.Text = ex.Message;
             _fullSpeed.Enabled = false; _auto.Enabled = false;
+        }
+        finally
+        {
+            _refreshing = false;
         }
     }
 
