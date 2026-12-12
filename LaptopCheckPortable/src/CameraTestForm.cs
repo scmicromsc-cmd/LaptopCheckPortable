@@ -39,7 +39,7 @@ public sealed class CameraTestForm : Form
         AppTheme.ApplyWindowChrome(this);
         BuildLayout();
 
-        Shown += (_, _) => DetectCameras();
+        Shown += async (_, _) => await DetectCamerasAsync();
         FormClosed += (_, _) =>
         {
             _captureCancellation?.Cancel();
@@ -189,7 +189,7 @@ public sealed class CameraTestForm : Form
         _refresh.Text = "Обновить список";
         _refresh.AutoSize = true;
         AppTheme.StyleButton(_refresh);
-        _refresh.Click += (_, _) => DetectCameras();
+        _refresh.Click += async (_, _) => await DetectCamerasAsync();
         footer.Controls.Add(_refresh);
 
         _snapshot.Text = "Сделать снимок";
@@ -218,7 +218,7 @@ public sealed class CameraTestForm : Form
         label.Font = new Font("Segoe UI Semibold", 9);
     }
 
-    private void DetectCameras()
+    private async Task DetectCamerasAsync()
     {
         if (_captureCancellation is not null)
         {
@@ -228,27 +228,43 @@ public sealed class CameraTestForm : Form
 
         _availableDevices.Clear();
         _devices.Items.Clear();
+        _devices.Enabled = false;
         _refresh.Enabled = false;
+        _start.Enabled = false;
         _status.Text = "Поиск доступных устройств…";
         _resolution.Text = "—";
         _fps.Text = "—";
 
+        // Даем WinForms возможность сначала нарисовать окно и статус,
+        // затем выполняем медленное обращение к драйверам вне UI-потока.
+        await Task.Yield();
+
         try
         {
-            for (int index = 0; index < 8; index++)
+            var devices = await Task.Run(() =>
             {
-                var backend = FindBackend(index);
-                if (backend is null)
-                    continue;
+                var found = new List<CameraDevice>();
+                for (int index = 0; index < 8; index++)
+                {
+                    var backend = FindBackend(index);
+                    if (backend is null)
+                        continue;
 
-                var number = _availableDevices.Count + 1;
-                var device = new CameraDevice(
-                    index,
-                    backend.Value,
-                    $"Камера {number} (устройство {index})");
-                _availableDevices.Add(device);
+                    found.Add(new CameraDevice(
+                        index,
+                        backend.Value,
+                        $"Камера {found.Count + 1} (устройство {index})"));
+                }
+
+                return found;
+            });
+
+            if (IsDisposed || Disposing)
+                return;
+
+            _availableDevices.AddRange(devices);
+            foreach (var device in _availableDevices)
                 _devices.Items.Add(device.Name);
-            }
 
             if (_devices.Items.Count > 0)
             {
@@ -262,14 +278,21 @@ public sealed class CameraTestForm : Form
         }
         catch (Exception ex)
         {
-            _status.Text = "Ошибка поиска устройств";
-            MessageBox.Show(this, ex.Message, "Проверка камеры",
-                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!IsDisposed && !Disposing)
+            {
+                _status.Text = "Ошибка поиска устройств";
+                MessageBox.Show(this, ex.Message, "Проверка камеры",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
         finally
         {
-            _refresh.Enabled = true;
-            _start.Enabled = _availableDevices.Count > 0;
+            if (!IsDisposed && !Disposing)
+            {
+                _devices.Enabled = true;
+                _refresh.Enabled = true;
+                _start.Enabled = _availableDevices.Count > 0;
+            }
         }
     }
 
@@ -304,14 +327,45 @@ public sealed class CameraTestForm : Form
         }
 
         var device = _availableDevices[_devices.SelectedIndex];
-        var capture = new VideoCapture();
+        _devices.Enabled = false;
+        _refresh.Enabled = false;
+        _start.Enabled = false;
+        _status.Text = "Подключение к камере…";
 
+        VideoCapture? capture = null;
         try
         {
-            if (!capture.Open(device.Index, device.Backend) || !capture.IsOpened())
+            // Открытие драйвера тоже может занимать несколько секунд.
+            capture = await Task.Run(() =>
             {
-                capture.Dispose();
+                var candidate = new VideoCapture();
+                try
+                {
+                    if (candidate.Open(device.Index, device.Backend) && candidate.IsOpened())
+                        return candidate;
+                }
+                catch
+                {
+                    candidate.Dispose();
+                    throw;
+                }
+
+                candidate.Dispose();
+                return null;
+            });
+
+            if (IsDisposed || Disposing)
+            {
+                capture?.Dispose();
+                return;
+            }
+
+            if (capture is null)
+            {
                 _status.Text = "Не удалось открыть камеру";
+                _devices.Enabled = true;
+                _refresh.Enabled = true;
+                _start.Enabled = _availableDevices.Count > 0;
                 return;
             }
 
@@ -319,17 +373,16 @@ public sealed class CameraTestForm : Form
             var token = _captureCancellation.Token;
             _captureTask = Task.Run(() => CaptureLoop(capture, token));
 
-            _devices.Enabled = false;
-            _refresh.Enabled = false;
-            _start.Enabled = false;
             _stop.Enabled = true;
             _snapshot.Enabled = true;
-            _status.Text = "Подключение…";
-            await Task.CompletedTask;
+            _status.Text = "Камера подключена, ожидание первого кадра…";
         }
         catch (Exception ex)
         {
-            capture.Dispose();
+            capture?.Dispose();
+            _devices.Enabled = true;
+            _refresh.Enabled = true;
+            _start.Enabled = _availableDevices.Count > 0;
             _status.Text = "Ошибка запуска камеры";
             MessageBox.Show(this, ex.Message, "Проверка камеры",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
