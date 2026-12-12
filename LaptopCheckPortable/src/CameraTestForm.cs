@@ -30,8 +30,8 @@ public sealed class CameraTestForm : Form
     public CameraTestForm()
     {
         Text = "сц micro — проверка камеры";
-        Size = new Size(940, 650);
-        MinimumSize = new Size(760, 540);
+        Size = new System.Drawing.Size(940, 650);
+        MinimumSize = new System.Drawing.Size(760, 540);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
         ForeColor = TextColor;
