@@ -27,9 +27,10 @@ public sealed class DiskHealthService
         var scope = new ManagementScope(StorageNamespace);
         scope.Connect();
 
-        // Считываем счётчики напрямую и связываем их с MSFT_PhysicalDisk по DeviceId.
-        // Так мы не зависим от WMI-ассоциации, которая у части контроллеров не возвращает объект.
-        var countersByDevice = ReadAllCounters(scope);
+        // Температуру берём тем же источником LibreHardwareMonitor, что и на главном экране.
+        // Windows Storage может не публиковать её через SMART, даже когда LHM её видит.
+        using var temperatureService = new TemperatureService();
+        var temperatureReadings = temperatureService.ReadTemperatures();
 
         using var searcher = new ManagementObjectSearcher(
             scope,
@@ -45,8 +46,9 @@ public sealed class DiskHealthService
                 if (bus == 7)
                     continue;
 
-                string deviceId = ReadText(disk["DeviceId"], "");
-                countersByDevice.TryGetValue(deviceId, out var counters);
+                var counters = ReadCounters(disk);
+                int? diskTemperature = counters.Temperature ??
+                    FindTemperature(temperatureReadings, ReadText(disk["FriendlyName"], ""), ReadText(disk["Model"], ""));
                 ulong size = ReadUlong(disk["Size"]) ?? 0;
 
                 result.Add(new DiskHealthInfo(
@@ -56,7 +58,7 @@ public sealed class DiskHealthService
                     BusTypeText(bus),
                     size > 0 ? FormatBytes(size) : "Нет данных",
                     HealthText(ReadInt(disk["HealthStatus"], 5)),
-                    counters?.Temperature,
+                    diskTemperature,
                     counters?.TemperatureMax,
                     counters?.Wear,
                     counters?.PowerOnHours,
@@ -69,48 +71,69 @@ public sealed class DiskHealthService
         return result;
     }
 
-    private static Dictionary<string, CounterValues> ReadAllCounters(ManagementScope scope)
+    private static CounterValues ReadCounters(ManagementObject disk)
     {
-        var result = new Dictionary<string, CounterValues>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            using var searcher = new ManagementObjectSearcher(
-                scope,
-                new ObjectQuery("SELECT * FROM MSFT_StorageReliabilityCounter"));
+            using var related = disk.GetRelated(
+                "MSFT_StorageReliabilityCounter",
+                "MSFT_PhysicalDiskToStorageReliabilityCounter",
+                null, null,
+                "StorageReliabilityCounter",
+                "PhysicalDisk",
+                false,
+                null);
 
-            foreach (ManagementObject counter in searcher.Get())
+            foreach (ManagementObject counter in related)
             {
                 using (counter)
                 {
-                    string deviceId = ReadText(counter["DeviceId"], "");
-                    if (string.IsNullOrWhiteSpace(deviceId))
-                        continue;
-
-                    // Total — общий счётчик ошибок; если драйвер его не отдаёт,
-                    // используем доступный счётчик неисправленных ошибок.
-                    var readErrors = ReadUlong(counter["ReadErrorsTotal"])
-                        ?? ReadUlong(counter["ReadErrorsUncorrected"]);
-                    var writeErrors = ReadUlong(counter["WriteErrorsTotal"])
-                        ?? ReadUlong(counter["WriteErrorsUncorrected"]);
-
-                    result[deviceId] = new CounterValues(
+                    return new CounterValues(
                         ReadIntNullable(counter["Temperature"]),
                         ReadIntNullable(counter["TemperatureMax"]),
                         ReadIntNullable(counter["Wear"]),
                         ReadUlong(counter["PowerOnHours"]),
-                        readErrors,
-                        writeErrors,
+                        ReadUlong(counter["ReadErrorsTotal"]) ?? ReadUlong(counter["ReadErrorsUncorrected"]),
+                        ReadUlong(counter["WriteErrorsTotal"]) ?? ReadUlong(counter["WriteErrorsUncorrected"]),
                         "Счётчики получены из Windows Storage");
                 }
             }
         }
-        catch (Exception ex)
+        catch
         {
-            // Ошибка провайдера не должна скрывать обнаруженные физические диски.
-            return result;
+            // Некоторые контроллеры и драйверы не предоставляют этот набор данных.
         }
 
-        return result;
+        return new CounterValues(null, null, null, null, null, null,
+            "Windows не предоставила SMART-счётчики; температура проверена через LibreHardwareMonitor");
+    }
+
+    private static int? FindTemperature(
+        IReadOnlyList<TemperatureService.TemperatureReading> readings,
+        string friendlyName,
+        string model)
+    {
+        var candidates = new[] { friendlyName, model }
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        foreach (var candidate in candidates)
+        {
+            var match = readings
+                .Where(x =>
+                    (x.Kind.Contains("Storage", StringComparison.OrdinalIgnoreCase) ||
+                     x.Kind.Contains("Nvme", StringComparison.OrdinalIgnoreCase)) &&
+                    (x.HardwareName.Contains(candidate, StringComparison.OrdinalIgnoreCase) ||
+                     candidate.Contains(x.HardwareName, StringComparison.OrdinalIgnoreCase)))
+                .Select(x => (int?)Math.Round(x.Value))
+                .FirstOrDefault();
+
+            if (match.HasValue)
+                return match;
+        }
+
+        return null;
     }
 
     private static string ReadText(object? value, string fallback)
