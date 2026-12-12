@@ -268,13 +268,19 @@ public sealed class MainForm : Form
 
         void AlignTopTests()
         {
-            int gap = 18;
-            int totalWidth = keyboardTest.Width + screenTest.Width + audioTest.Width + gap * 2;
-            int startX = Math.Max(0, (topTests.ClientSize.Width - totalWidth) / 2);
+            const int gap = 12;
+            int available = Math.Max(0, topTests.ClientSize.Width);
+            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap * 2) / 3));
+            keyboardTest.Width = buttonWidth;
+            screenTest.Width = buttonWidth;
+            audioTest.Width = buttonWidth;
+
+            int totalWidth = buttonWidth * 3 + gap * 2;
+            int startX = Math.Max(0, (available - totalWidth) / 2);
             int y = Math.Max(0, (topTests.ClientSize.Height - keyboardTest.Height) / 2);
             keyboardTest.Location = new Point(startX, y);
-            screenTest.Location = new Point(startX + keyboardTest.Width + gap, y);
-            audioTest.Location = new Point(startX + keyboardTest.Width + screenTest.Width + gap * 2, y);
+            screenTest.Location = new Point(startX + buttonWidth + gap, y);
+            audioTest.Location = new Point(startX + (buttonWidth + gap) * 2, y);
         }
         topTests.Resize += (_, _) => AlignTopTests();
         AlignTopTests();

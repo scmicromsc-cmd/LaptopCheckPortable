@@ -8,8 +8,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>LaptopCheck</AssemblyName>
     <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
     <RootNamespace>LaptopCheck</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>

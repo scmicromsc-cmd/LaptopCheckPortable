@@ -174,7 +174,7 @@ public sealed class KeyboardTestForm : Form
             Margin = Padding.Empty,
             Padding = new Padding(4)
         };
-        chassis.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+        chassis.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         chassis.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         var function = new FlowLayoutPanel
@@ -184,6 +184,7 @@ public sealed class KeyboardTestForm : Form
             WrapContents = false,
             FlowDirection = FlowDirection.LeftToRight,
             BackColor = ChassisColor,
+            Padding = new Padding(120, 0, 0, 0),
             Margin = new Padding(0, 0, 0, 8)
         };
         AddKeyRow(function, new (string, Keys, int)[]
@@ -198,7 +199,8 @@ public sealed class KeyboardTestForm : Form
 
         var body = new TableLayoutPanel
         {
-            Dock = DockStyle.Top,
+            Dock = DockStyle.None,
+            Anchor = AnchorStyles.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 3,
@@ -213,9 +215,9 @@ public sealed class KeyboardTestForm : Form
         var main = CreateKeySection(new Padding(0, 0, 6, 0));
         AddKeyRow(main, new (string, Keys, int)[]
         {
-            ("Ё ~", Keys.Oemtilde, 38), ("1 !", Keys.D1, 38), ("2 @", Keys.D2, 38),
-            ("3 №", Keys.D3, 38), ("4 $", Keys.D4, 38), ("5 %", Keys.D5, 38),
-            ("6 ^", Keys.D6, 38), ("7 &", Keys.D7, 38), ("8 *", Keys.D8, 38),
+            ("Ё ~", Keys.Oemtilde, 38), ("1 !", Keys.D1, 38), ("2 \"", Keys.D2, 38),
+            ("3 №", Keys.D3, 38), ("4 ;", Keys.D4, 38), ("5 %", Keys.D5, 38),
+            ("6 :", Keys.D6, 38), ("7 ?", Keys.D7, 38), ("8 *", Keys.D8, 38),
             ("9 (", Keys.D9, 38), ("0 )", Keys.D0, 38), ("- _", Keys.OemMinus, 38),
             ("= +", Keys.Oemplus, 38), ("Backspace", Keys.Back, 76)
         });
@@ -246,18 +248,18 @@ public sealed class KeyboardTestForm : Form
         AddKeyRow(main, new (string, Keys, int)[]
         {
             ("Ctrl", Keys.ControlKey, 50), ("Win", Keys.LWin, 42),
-            ("Alt", Keys.Menu, 46), ("Пробел", Keys.Space, 180),
-            ("Alt", Keys.Menu, 46), ("Меню", Keys.Apps, 42), ("Ctrl", Keys.ControlKey, 50)
+            ("Alt", Keys.Menu, 46), ("space-icon", Keys.Space, 180),
+            ("Alt", Keys.Menu, 46), ("menu-icon", Keys.Apps, 42), ("Ctrl", Keys.ControlKey, 50)
         });
 
         var nav = CreateKeySection(new Padding(0, 0, 6, 0));
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("Insert", Keys.Insert, 50), ("Home", Keys.Home, 50), ("PgUp", Keys.PageUp, 50)
+            ("Ins", Keys.Insert, 50), ("Home", Keys.Home, 50), ("PgUp", Keys.PageUp, 50)
         });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
-            ("Delete", Keys.Delete, 50), ("End", Keys.End, 50), ("PgDn", Keys.PageDown, 50)
+            ("Del", Keys.Delete, 50), ("End", Keys.End, 50), ("PgDn", Keys.PageDown, 50)
         });
         AddKeyRow(nav, new (string, Keys, int)[]
         {
@@ -417,6 +419,28 @@ public sealed class KeyboardTestForm : Form
 
     private static void DrawKeyCaption(Graphics graphics, Rectangle bounds, string caption, Font font)
     {
+        if (caption == "space-icon")
+        {
+            using var pen = new Pen(MutedColor, 2.2f);
+            int y = bounds.Height / 2 + 2;
+            int left = bounds.Width / 2 - 24;
+            int right = bounds.Width / 2 + 24;
+            graphics.DrawLine(pen, left, y - 7, left, y);
+            graphics.DrawLine(pen, left, y, right, y);
+            graphics.DrawLine(pen, right, y - 7, right, y);
+            return;
+        }
+
+        if (caption == "menu-icon")
+        {
+            using var pen = new Pen(TextColor, 2f);
+            int centerX = bounds.Width / 2;
+            int centerY = bounds.Height / 2;
+            for (int offset = -6; offset <= 6; offset += 6)
+                graphics.DrawLine(pen, centerX - 9, centerY + offset, centerX + 9, centerY + offset);
+            return;
+        }
+
         var parts = caption.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 2 && caption.Length <= 4)
         {
@@ -426,7 +450,7 @@ public sealed class KeyboardTestForm : Form
             TextRenderer.DrawText(graphics, parts[0], font, upper, TextColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             TextRenderer.DrawText(graphics, parts[1], secondaryFont, lower, MutedColor,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             return;
         }
 
