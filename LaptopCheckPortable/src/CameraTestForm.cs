@@ -1,29 +1,51 @@
 using System.Diagnostics;
-using System.Management;
+using OpenCvSharp;
 
 namespace LaptopCheck;
 
 public sealed class CameraTestForm : Form
 {
     private static readonly Color Back = AppTheme.WindowBackground;
-    private static readonly Color Panel = AppTheme.Surface;
+    private static readonly Color Surface = AppTheme.Surface;
     private static readonly Color TextColor = AppTheme.PrimaryText;
     private static readonly Color Muted = AppTheme.SecondaryText;
-    private readonly ListBox _cameras = new();
+
+    private readonly ComboBox _devices = new();
+    private readonly PictureBox _preview = new();
+    private readonly Label _status = new();
+    private readonly Label _resolution = new();
+    private readonly Label _fps = new();
+    private readonly Button _start = new();
+    private readonly Button _stop = new();
+    private readonly Button _snapshot = new();
+    private readonly Button _refresh = new();
+
+    private readonly List<CameraDevice> _availableDevices = new();
+    private CancellationTokenSource? _captureCancellation;
+    private Task? _captureTask;
+    private Bitmap? _latestFrame;
+
+    private sealed record CameraDevice(int Index, VideoCaptureAPIs Backend, string Name);
 
     public CameraTestForm()
     {
         Text = "сц micro — проверка камеры";
-        Size = new Size(600, 390);
-        MinimumSize = new Size(520, 320);
+        Size = new Size(940, 650);
+        MinimumSize = new Size(760, 540);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
         ForeColor = TextColor;
         Font = new Font("Segoe UI", 9.5f);
         AppTheme.ApplyWindowChrome(this);
-        AppTheme.ApplyDarkScrollBars(_cameras);
         BuildLayout();
-        DetectCameras();
+
+        Shown += (_, _) => DetectCameras();
+        FormClosed += (_, _) =>
+        {
+            _captureCancellation?.Cancel();
+            _latestFrame?.Dispose();
+            _preview.Image?.Dispose();
+        };
     }
 
     private void BuildLayout()
@@ -33,114 +55,434 @@ public sealed class CameraTestForm : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(14),
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 3,
             BackColor = Back
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         Controls.Add(root);
 
-        root.Controls.Add(new Label
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Back };
+        header.Controls.Add(new Label
         {
-            Text = "Обнаружение камер",
-            Dock = DockStyle.Fill,
+            Text = "Проверка веб-камеры",
+            Dock = DockStyle.Top,
+            Height = 30,
             Font = new Font("Segoe UI Semibold", 15),
+            ForeColor = TextColor
+        });
+        header.Controls.Add(new Label
+        {
+            Text = "Проверка видеопотока, разрешения и частоты кадров",
+            Dock = DockStyle.Bottom,
+            Height = 23,
+            ForeColor = Muted
+        });
+        root.Controls.Add(header, 0, 0);
+
+        var content = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Back,
+            Margin = Padding.Empty
+        };
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 74));
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 26));
+        root.Controls.Add(content, 0, 1);
+
+        var previewPanel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.FromArgb(10, 14, 21),
+            Padding = new Padding(2),
+            Margin = new Padding(0, 0, 12, 0)
+        };
+        _preview.Dock = DockStyle.Fill;
+        _preview.BackColor = Color.FromArgb(10, 14, 21);
+        _preview.SizeMode = PictureBoxSizeMode.Zoom;
+        previewPanel.Controls.Add(_preview);
+        content.Controls.Add(previewPanel, 0, 0);
+
+        var details = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 8,
+            BackColor = Surface,
+            Padding = new Padding(12),
+            Margin = Padding.Empty
+        };
+        details.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+        details.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        details.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        details.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        details.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        details.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        details.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        details.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        content.Controls.Add(details, 1, 0);
+
+        details.Controls.Add(new Label
+        {
+            Text = "Устройство",
+            Dock = DockStyle.Fill,
+            Font = new Font("Segoe UI Semibold", 10),
             ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
 
-        root.Controls.Add(new Label
+        _devices.Dock = DockStyle.Fill;
+        _devices.DropDownStyle = ComboBoxStyle.DropDownList;
+        _devices.BackColor = Surface;
+        _devices.ForeColor = TextColor;
+        _devices.FlatStyle = FlatStyle.Flat;
+        details.Controls.Add(_devices, 0, 1);
+
+        details.Controls.Add(MetricLabel("Состояние", "Ожидание"), 0, 2);
+        _status.Text = "Поиск камер…";
+        ConfigureMetric(_status);
+        details.Controls.Add(_status, 0, 2);
+
+        _resolution.Text = "—";
+        ConfigureMetric(_resolution);
+        details.Controls.Add(_resolution, 0, 3);
+
+        _fps.Text = "—";
+        ConfigureMetric(_fps);
+        details.Controls.Add(_fps, 0, 4);
+
+        var hint = new Label
         {
-            Text = "Список устройств, зарегистрированных в Windows:",
+            Text = "Выберите устройство и нажмите «Запустить». Изображение появится в окне слева. Снимок сохраняется только по вашему выбору.",
             Dock = DockStyle.Fill,
             ForeColor = Muted,
-            TextAlign = ContentAlignment.MiddleLeft
-        }, 0, 1);
+            TextAlign = ContentAlignment.TopLeft,
+            Padding = new Padding(0, 8, 0, 0)
+        };
+        details.Controls.Add(hint, 0, 5);
 
-        _cameras.Dock = DockStyle.Fill;
-        _cameras.BackColor = Panel;
-        _cameras.ForeColor = TextColor;
-        root.Controls.Add(_cameras, 0, 2);
+        _start.Text = "Запустить";
+        _start.Dock = DockStyle.Fill;
+        AppTheme.StyleButton(_start);
+        _start.Click += async (_, _) => await StartCameraAsync();
+        details.Controls.Add(_start, 0, 6);
 
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Back };
-        var refresh = MakeButton("Обновить список");
-        refresh.Click += (_, _) => DetectCameras();
-        var open = MakeButton("Открыть приложение Камера");
-        open.Click += (_, _) => OpenCameraApp();
-        footer.Controls.Add(refresh);
-        footer.Controls.Add(open);
-        root.Controls.Add(footer, 0, 3);
+        _stop.Text = "Остановить";
+        _stop.Dock = DockStyle.Fill;
+        _stop.Enabled = false;
+        AppTheme.StyleButton(_stop);
+        _stop.Click += async (_, _) => await StopCameraAsync();
+        details.Controls.Add(_stop, 0, 7);
+
+        var footer = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Back,
+            Padding = new Padding(0, 8, 0, 0)
+        };
+
+        _refresh.Text = "Обновить список";
+        _refresh.AutoSize = true;
+        AppTheme.StyleButton(_refresh);
+        _refresh.Click += (_, _) => DetectCameras();
+        footer.Controls.Add(_refresh);
+
+        _snapshot.Text = "Сделать снимок";
+        _snapshot.AutoSize = true;
+        _snapshot.Enabled = false;
+        AppTheme.StyleButton(_snapshot);
+        _snapshot.Click += (_, _) => SaveSnapshot();
+        footer.Controls.Add(_snapshot);
+
+        root.Controls.Add(footer, 0, 2);
     }
 
-    private static Button MakeButton(string caption)
+    private static Label MetricLabel(string caption, string value) => new()
     {
-        var b = new Button
-        {
-            Text = caption,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Height = 36,
-            MinimumSize = new Size(0, 36),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Panel,
-            ForeColor = TextColor,
-            Cursor = Cursors.Hand,
-            Margin = new Padding(0, 5, 10, 0)
-        };
-        AppTheme.StyleButton(b);
-        b.AutoSize = true;
-        b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        b.MinimumSize = new Size(0, 36);
-        b.Padding = new Padding(12, 1, 12, 1);
-        return b;
+        Text = caption + ": " + value,
+        Dock = DockStyle.Fill,
+        ForeColor = Muted,
+        TextAlign = ContentAlignment.MiddleLeft
+    };
+
+    private static void ConfigureMetric(Label label)
+    {
+        label.Dock = DockStyle.Fill;
+        label.ForeColor = TextColor;
+        label.TextAlign = ContentAlignment.MiddleLeft;
+        label.Font = new Font("Segoe UI Semibold", 9);
     }
 
     private void DetectCameras()
     {
-        _cameras.Items.Clear();
+        if (_captureCancellation is not null)
+        {
+            _status.Text = "Сначала остановите видеопоток";
+            return;
+        }
+
+        _availableDevices.Clear();
+        _devices.Items.Clear();
+        _refresh.Enabled = false;
+        _status.Text = "Поиск доступных устройств…";
+        _resolution.Text = "—";
+        _fps.Text = "—";
+
         try
         {
-            using var searcher = new ManagementObjectSearcher(
-                "SELECT Name, Status FROM Win32_PnPEntity WHERE PNPClass='Camera' OR PNPClass='Image'");
-            foreach (ManagementObject item in searcher.Get())
+            for (int index = 0; index < 8; index++)
             {
-                using (item)
-                {
-                    var name = Convert.ToString(item["Name"]) ?? "Камера";
-                    var status = Convert.ToString(item["Status"]) ?? "Состояние неизвестно";
-                    _cameras.Items.Add($"{name} — {status}");
-                }
+                var backend = FindBackend(index);
+                if (backend is null)
+                    continue;
+
+                var number = _availableDevices.Count + 1;
+                var device = new CameraDevice(
+                    index,
+                    backend.Value,
+                    $"Камера {number} (устройство {index})");
+                _availableDevices.Add(device);
+                _devices.Items.Add(device.Name);
+            }
+
+            if (_devices.Items.Count > 0)
+            {
+                _devices.SelectedIndex = 0;
+                _status.Text = $"Найдено устройств: {_devices.Items.Count}";
+            }
+            else
+            {
+                _status.Text = "Камеры не обнаружены";
             }
         }
         catch (Exception ex)
         {
-            _cameras.Items.Add("Не удалось получить список камер: " + ex.Message);
+            _status.Text = "Ошибка поиска устройств";
+            MessageBox.Show(this, ex.Message, "Проверка камеры",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
-
-        if (_cameras.Items.Count == 0)
-            _cameras.Items.Add("Windows не сообщила о подключённых камерах.");
+        finally
+        {
+            _refresh.Enabled = true;
+        }
     }
 
-    private void OpenCameraApp()
+    private static VideoCaptureAPIs? FindBackend(int index)
     {
+        foreach (var backend in new[] { VideoCaptureAPIs.DSHOW, VideoCaptureAPIs.MSMF })
+        {
+            using var probe = new VideoCapture();
+            try
+            {
+                if (probe.Open(index, backend) && probe.IsOpened())
+                    return backend;
+            }
+            catch
+            {
+                // Некоторые драйверы не поддерживают выбранный backend.
+            }
+        }
+
+        return null;
+    }
+
+    private async Task StartCameraAsync()
+    {
+        if (_captureCancellation is not null)
+            return;
+
+        if (_devices.SelectedIndex < 0 || _devices.SelectedIndex >= _availableDevices.Count)
+        {
+            _status.Text = "Сначала выберите камеру";
+            return;
+        }
+
+        var device = _availableDevices[_devices.SelectedIndex];
+        var capture = new VideoCapture();
+
         try
         {
-            Process.Start(new ProcessStartInfo("microsoft.windows.camera:") { UseShellExecute = true });
-            MessageBox.Show(this,
-                "В приложении Windows «Камера» проверьте, появляется ли изображение. Если камера занята другой программой, закройте её и повторите попытку.",
-                "Проверка изображения",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            if (!capture.Open(device.Index, device.Backend) || !capture.IsOpened())
+            {
+                capture.Dispose();
+                _status.Text = "Не удалось открыть камеру";
+                return;
+            }
+
+            _captureCancellation = new CancellationTokenSource();
+            var token = _captureCancellation.Token;
+            _captureTask = Task.Run(() => CaptureLoop(capture, token));
+
+            _devices.Enabled = false;
+            _refresh.Enabled = false;
+            _start.Enabled = false;
+            _stop.Enabled = true;
+            _snapshot.Enabled = true;
+            _status.Text = "Подключение…";
+            await Task.CompletedTask;
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this,
-                "Не удалось открыть приложение «Камера». Проверьте, установлено ли оно в Windows.\n\n" + ex.Message,
-                "Камера",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            capture.Dispose();
+            _status.Text = "Ошибка запуска камеры";
+            MessageBox.Show(this, ex.Message, "Проверка камеры",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    private void CaptureLoop(VideoCapture capture, CancellationToken token)
+    {
+        using (capture)
+        using (var frame = new Mat())
+        {
+            var clock = Stopwatch.StartNew();
+            long lastFpsUpdate = 0;
+            int frameCount = 0;
+            double measuredFps = 0;
+
+            try
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    if (!capture.Read(frame) || frame.Empty())
+                    {
+                        Thread.Sleep(15);
+                        continue;
+                    }
+
+                    if (!Cv2.ImEncode(".bmp", frame, out var bytes))
+                        continue;
+
+                    Bitmap bitmap;
+                    using (var stream = new MemoryStream(bytes))
+                    using (var decoded = Image.FromStream(stream))
+                        bitmap = new Bitmap(decoded);
+
+                    frameCount++;
+                    long elapsed = clock.ElapsedMilliseconds;
+                    if (elapsed - lastFpsUpdate >= 1000)
+                    {
+                        measuredFps = frameCount * 1000d / Math.Max(1, elapsed - lastFpsUpdate);
+                        frameCount = 0;
+                        lastFpsUpdate = elapsed;
+                    }
+
+                    int width = frame.Width;
+                    int height = frame.Height;
+                    double fps = measuredFps;
+
+                    try
+                    {
+                        BeginInvoke(new Action(() =>
+                        {
+                            if (IsDisposed || Disposing)
+                            {
+                                bitmap.Dispose();
+                                return;
+                            }
+
+                            var oldImage = _preview.Image;
+                            _preview.Image = bitmap;
+                            oldImage?.Dispose();
+
+                            _latestFrame?.Dispose();
+                            _latestFrame = new Bitmap(bitmap);
+
+                            _resolution.Text = $"Разрешение: {width} × {height}";
+                            if (fps > 0)
+                                _fps.Text = $"Частота: {fps:0.0} кадр/с";
+                            _status.Text = "Видеопоток работает";
+                        }));
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        bitmap.Dispose();
+                        break;
+                    }
+
+                    Thread.Sleep(1);
+                }
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        if (!IsDisposed)
+                            _status.Text = "Ошибка видеопотока: " + ex.Message;
+                    }));
+                }
+                catch
+                {
+                    // Окно уже закрывается.
+                }
+            }
+        }
+    }
+
+    private async Task StopCameraAsync()
+    {
+        var cancellation = _captureCancellation;
+        if (cancellation is null)
+            return;
+
+        _stop.Enabled = false;
+        cancellation.Cancel();
+
+        if (_captureTask is not null)
+            await _captureTask;
+
+        cancellation.Dispose();
+        _captureCancellation = null;
+        _captureTask = null;
+
+        _devices.Enabled = true;
+        _refresh.Enabled = true;
+        _start.Enabled = _availableDevices.Count > 0;
+        _stop.Enabled = false;
+        _snapshot.Enabled = false;
+        _status.Text = "Видеопоток остановлен";
+        _fps.Text = "—";
+    }
+
+    private void SaveSnapshot()
+    {
+        if (_latestFrame is null)
+        {
+            _status.Text = "Нет кадра для сохранения";
+            return;
+        }
+
+        using var dialog = new SaveFileDialog
+        {
+            Title = "Сохранить снимок с камеры",
+            FileName = $"LaptopCheck-camera-{DateTime.Now:yyyyMMdd-HHmmss}.jpg",
+            Filter = "Изображение JPEG (*.jpg)|*.jpg|Изображение PNG (*.png)|*.png",
+            AddExtension = true,
+            DefaultExt = "jpg"
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        try
+        {
+            var format = Path.GetExtension(dialog.FileName).Equals(".png", StringComparison.OrdinalIgnoreCase)
+                ? System.Drawing.Imaging.ImageFormat.Png
+                : System.Drawing.Imaging.ImageFormat.Jpeg;
+            _latestFrame.Save(dialog.FileName, format);
+            _status.Text = "Снимок сохранён";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Не удалось сохранить снимок.\n\n" + ex.Message,
+                "Снимок камеры", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

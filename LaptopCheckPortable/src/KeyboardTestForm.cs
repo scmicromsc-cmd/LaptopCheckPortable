@@ -165,7 +165,8 @@ public sealed class KeyboardTestForm : Form
     {
         var chassis = new TableLayoutPanel
         {
-            Dock = DockStyle.Top,
+            Dock = DockStyle.None,
+            Anchor = AnchorStyles.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
@@ -313,6 +314,17 @@ public sealed class KeyboardTestForm : Form
         chassis.Controls.Add(function, 0, 0);
         chassis.Controls.Add(body, 0, 1);
         host.Controls.Add(chassis);
+
+        void CenterKeyboard()
+        {
+            int availableWidth = Math.Max(0, host.ClientSize.Width - host.Padding.Horizontal);
+            int x = host.Padding.Left + Math.Max(0, (availableWidth - chassis.Width) / 2);
+            chassis.Location = new Point(x, host.Padding.Top);
+        }
+
+        chassis.SizeChanged += (_, _) => CenterKeyboard();
+        host.Resize += (_, _) => CenterKeyboard();
+        CenterKeyboard();
     }
 
     private static FlowLayoutPanel CreateKeySection(Padding margin) => new()
