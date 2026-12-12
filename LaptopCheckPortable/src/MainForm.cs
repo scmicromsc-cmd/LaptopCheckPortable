@@ -305,21 +305,29 @@ public sealed class MainForm : Form
             using var form = new BatteryTestForm();
             form.ShowDialog(this);
         });
+        var usbTest = TestButton("usb", "USB", () =>
+        {
+            using var form = new UsbTestForm();
+            form.ShowDialog(this);
+        });
         bottomTests.Controls.Add(cameraTest);
         bottomTests.Controls.Add(batteryTest);
+        bottomTests.Controls.Add(usbTest);
 
         void AlignBottomTests()
         {
             const int gap = 12;
             int available = Math.Max(0, bottomTests.ClientSize.Width);
-            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap) / 2));
-            cameraTest.Width = buttonWidth;
-            batteryTest.Width = buttonWidth;
-            int totalWidth = buttonWidth * 2 + gap;
+            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap * 2) / 3));
+            int totalWidth = buttonWidth * 3 + gap * 2;
             int startX = Math.Max(0, (available - totalWidth) / 2);
             int y = Math.Max(0, (bottomTests.ClientSize.Height - cameraTest.Height) / 2);
+            cameraTest.Width = buttonWidth;
+            batteryTest.Width = buttonWidth;
+            usbTest.Width = buttonWidth;
             cameraTest.Location = new Point(startX, y);
             batteryTest.Location = new Point(startX + buttonWidth + gap, y);
+            usbTest.Location = new Point(startX + (buttonWidth + gap) * 2, y);
         }
         bottomTests.Resize += (_, _) => AlignBottomTests();
         AlignBottomTests();
