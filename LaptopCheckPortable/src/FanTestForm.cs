@@ -44,10 +44,18 @@ public sealed class FanTestForm : Form
         };
         _timer.Tick += (_, _) => RefreshFans();
         Shown += (_, _) => { RefreshFans(); _timer.Start(); };
+        FormClosing += (_, e) =>
+        {
+            _timer.Stop();
+            if (!RestoreAllFans())
+            {
+                e.Cancel = true;
+                _timer.Start();
+            }
+        };
         FormClosed += (_, _) =>
         {
             _timer.Stop();
-            RestoreAllFans();
             _timer.Dispose();
         };
     }
@@ -208,7 +216,7 @@ public sealed class FanTestForm : Form
         UpdateSelectedFan();
     }
 
-    private void RestoreFan(string fanId, string message)
+    private bool RestoreFan(string fanId, string message)
     {
         try
         {
@@ -216,16 +224,34 @@ public sealed class FanTestForm : Form
             _changedFans.Remove(fanId);
             if (_manualFanId == fanId) _manualFanId = null;
             if (!string.IsNullOrWhiteSpace(message)) _status.Text = message;
+            return true;
         }
         catch (Exception ex)
         {
             _status.Text = "Не удалось вернуть автоматический режим: " + ex.Message +
                 ". Проверьте режим охлаждения в BIOS или фирменной утилите производителя.";
+            return false;
         }
     }
 
-    private void RestoreAllFans()
+    private bool RestoreAllFans()
     {
-        foreach (string fanId in _changedFans.ToArray()) RestoreFan(fanId, "");
+        var errors = new List<string>();
+        foreach (string fanId in _changedFans.ToArray())
+            if (!RestoreFan(fanId, ""))
+                errors.Add(fanId);
+
+        if (errors.Count == 0) return true;
+
+        MessageBox.Show(this,
+            "Не удалось подтвердить возврат вентиляторов в автоматический режим. " +
+            "Окно оставлено открытым, чтобы можно было повторить возврат. " +
+            "Если ошибка повторяется, переключите охлаждение в автоматический режим " +
+            "через BIOS или фирменную утилиту производителя.\n\n" +
+            "Количество вентиляторов: " + errors.Count,
+            "Проверка вентиляторов",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning);
+        return false;
     }
 }
