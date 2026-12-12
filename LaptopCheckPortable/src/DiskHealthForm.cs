@@ -145,7 +145,7 @@ public sealed class DiskHealthForm : Form
         AddRow(card, 48, "Модель", disk.Model, "Тип", disk.MediaType);
         AddRow(card, 78, "Объём", disk.Capacity, "Подключение", disk.BusType);
         AddRow(card, 108, "Температура", Format(disk.Temperature, " °C"),
-            "Максимум", Format(disk.TemperatureMax, " °C"));
+            "Макс. рабочая", Format(disk.TemperatureMax, " °C"));
         AddRow(card, 138, "Износ", Format(disk.Wear, "%"),
             "Часы работы", Format(disk.PowerOnHours, " ч"));
         AddRow(card, 168, "Ошибки чтения", Format(disk.ReadErrorsTotal),
