@@ -167,12 +167,20 @@ public sealed class MainForm : Form
         var diskManagement = HeaderButton("Управление дисками", 154);
         diskManagement.Click += (_, _) => RunWindowsTool("diskmgmt.msc", "Управление дисками");
 
+        var smartDisks = HeaderButton("SMART дисков", 132);
+        smartDisks.Click += (_, _) =>
+        {
+            using var form = new DiskHealthForm();
+            form.ShowDialog(this);
+        };
+
         var refresh = HeaderButton("Обновить сведения", 158);
         refresh.Margin = Padding.Empty;
         refresh.Click += (_, _) => RefreshAll();
 
         headerActions.Controls.Add(deviceManager);
         headerActions.Controls.Add(diskManagement);
+        headerActions.Controls.Add(smartDisks);
         headerActions.Controls.Add(refresh);
 
         header.Controls.Add(headerActions);
