@@ -13,6 +13,7 @@ on:
     branches:
       - main
       - feature/diagnostics-audio-suite
+      - feature/main-ui-layout-tools
     paths:
       - 'LaptopCheckPortable/src/**'
       - '.github/workflows/build.yml'
