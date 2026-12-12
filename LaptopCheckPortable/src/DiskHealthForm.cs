@@ -111,7 +111,7 @@ public sealed class DiskHealthForm : Form
         var card = new Panel
         {
             Width = Math.Max(640, _list.ClientSize.Width - 28),
-            Height = 218,
+            Height = 236,
             BackColor = AppTheme.Surface,
             Margin = new Padding(0, 0, 0, 12),
             Padding = new Padding(14)
@@ -157,7 +157,8 @@ public sealed class DiskHealthForm : Form
         {
             Text = disk.Details,
             Location = new Point(14, 194),
-            Size = new Size(card.Width - 28, 18),
+            Size = new Size(card.Width - 28, 34),
+            AutoEllipsis = true,
             ForeColor = AppTheme.SecondaryText,
             Font = new Font("Segoe UI", 8)
         };
