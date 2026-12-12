@@ -197,6 +197,13 @@ internal static class AppTheme
                     graphics.DrawEllipse(pen, 16f, 16.5f, 1.8f, 1.8f);
                     break;
 
+                case "fan":
+                    graphics.DrawEllipse(pen, 9.2f, 9.2f, 5.6f, 5.6f);
+                    graphics.DrawArc(pen, 4f, 2.5f, 9f, 9f, 205f, 115f);
+                    graphics.DrawArc(pen, 11f, 3f, 9f, 9f, 325f, 115f);
+                    graphics.DrawArc(pen, 6f, 12f, 9f, 9f, 85f, 115f);
+                    graphics.DrawArc(pen, 10f, 11f, 9f, 9f, 205f, 115f);
+                    break;
                 case "keyboard":
                     DrawRoundedOutline(graphics, pen, 2.5f, 5f, 19f, 14f, 2f);
                     graphics.DrawLine(pen, 4.5f, 10f, 19.5f, 10f);
