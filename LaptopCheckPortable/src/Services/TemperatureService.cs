@@ -130,7 +130,7 @@ public sealed class TemperatureService : IDisposable
                 float min = 0, max = 0;
                 try
                 {
-                    var control = sensor.Control;
+                    var control = GetFanControl(sensor);
                     if (control is not null && control.ControlMode != ControlMode.Undefined &&
                         float.IsFinite(control.MinSoftwareValue) && float.IsFinite(control.MaxSoftwareValue) &&
                         control.MaxSoftwareValue > control.MinSoftwareValue)
@@ -158,7 +158,7 @@ public sealed class TemperatureService : IDisposable
     {
         if (!float.IsFinite(percent) || percent < 0 || percent > 100)
             throw new ArgumentOutOfRangeException(nameof(percent));
-        var control = FindFanSensor(fanId).Control;
+        var control = GetFanControl(FindFanSensor(fanId));
         if (control is null || control.ControlMode == ControlMode.Undefined)
             throw new InvalidOperationException("Управление этим вентилятором не поддерживается.");
         float value = control.MinSoftwareValue +
@@ -172,6 +172,32 @@ public sealed class TemperatureService : IDisposable
         if (control is null || control.ControlMode == ControlMode.Undefined)
             throw new InvalidOperationException("Управление этим вентилятором не поддерживается.");
         control.SetDefault();
+    }
+
+    private static IControl? GetFanControl(ISensor fanSensor)
+    {
+        try
+        {
+            if (fanSensor.Control is not null)
+                return fanSensor.Control;
+
+            var sensors = fanSensor.Hardware.Sensors.ToArray();
+            var controls = sensors
+                .Where(x => x.SensorType == SensorType.Control && x.Control is not null)
+                .ToArray();
+
+            var exact = controls.FirstOrDefault(x =>
+                string.Equals(x.Name, fanSensor.Name, StringComparison.OrdinalIgnoreCase));
+            if (exact?.Control is not null)
+                return exact.Control;
+
+            var fans = sensors.Where(x => x.SensorType == SensorType.Fan).ToArray();
+            if (fans.Length == 1 && controls.Length == 1)
+                return controls[0].Control;
+        }
+        catch { }
+
+        return null;
     }
 
     private ISensor FindFanSensor(string fanId)
