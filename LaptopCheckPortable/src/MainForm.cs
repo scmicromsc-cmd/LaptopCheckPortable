@@ -306,7 +306,7 @@ public sealed class MainForm : Form
             using var form = new BatteryTestForm();
             form.ShowDialog(this);
         });
-        var smartTest = TestButton("storage", "SMART дисков", () =>
+        var smartTest = TestButton("hard-drive", "SMART дисков", () =>
         {
             using var form = new DiskHealthForm(() => _lastTemperatureReadings);
             form.ShowDialog(this);
