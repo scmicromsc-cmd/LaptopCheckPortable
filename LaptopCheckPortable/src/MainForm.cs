@@ -195,7 +195,7 @@ public sealed class MainForm : Form
             ColumnCount = 4,
             RowCount = 1,
             BackColor = BackgroundColor,
-            Padding = new Padding(0, 5, 0, 5)
+            Padding = Padding.Empty
         };
 
         for (int i = 0; i < 4; i++)
@@ -215,7 +215,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
             Padding = new Padding(12),
-            Margin = new Padding(0, 5, 0, 5)
+            Margin = new Padding(4)
         };
 
         var testsLayout = new TableLayoutPanel
@@ -303,7 +303,7 @@ public sealed class MainForm : Form
             ColumnCount = 3,
             RowCount = 1,
             BackColor = BackgroundColor,
-            Padding = new Padding(0, 5, 0, 0)
+            Padding = Padding.Empty
         };
 
         for (int i = 0; i < 3; i++)
@@ -357,7 +357,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = PanelColor,
-            Margin = new Padding(0, 0, 8, 0),
+            Margin = new Padding(4),
             Padding = new Padding(12)
         };
 
