@@ -131,7 +131,7 @@ public sealed class TemperatureService : IDisposable
                 try
                 {
                     var control = GetFanControl(sensor);
-                    if (control is not null && control.ControlMode != ControlMode.Undefined &&
+                    if (control is not null &&
                         float.IsFinite(control.MinSoftwareValue) && float.IsFinite(control.MaxSoftwareValue) &&
                         control.MaxSoftwareValue > control.MinSoftwareValue)
                     {
@@ -159,7 +159,7 @@ public sealed class TemperatureService : IDisposable
         if (!float.IsFinite(percent) || percent < 0 || percent > 100)
             throw new ArgumentOutOfRangeException(nameof(percent));
         var control = GetFanControl(FindFanSensor(fanId));
-        if (control is null || control.ControlMode == ControlMode.Undefined)
+        if (control is null)
             throw new InvalidOperationException("Управление этим вентилятором не поддерживается.");
         float value = control.MinSoftwareValue +
             (control.MaxSoftwareValue - control.MinSoftwareValue) * (percent / 100f);
@@ -169,7 +169,7 @@ public sealed class TemperatureService : IDisposable
     public void SetFanAuto(string fanId)
     {
         var control = GetFanControl(FindFanSensor(fanId));
-        if (control is null || control.ControlMode == ControlMode.Undefined)
+        if (control is null)
             throw new InvalidOperationException("Управление этим вентилятором не поддерживается.");
         control.SetDefault();
     }
