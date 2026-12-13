@@ -77,7 +77,7 @@ internal static class NvmeSmartReader
         int dataStart = 8 + checked((int)dataOffset);
         var log = output.AsSpan(dataStart, HealthLogSize);
 
-        int kelvin = log[1] << 8 | log[0];
+        int kelvin = log[2] << 8 | log[1];
         int? temperature = kelvin is >= 200 and <= 500 ? kelvin - 273 : null;
         int wear = log[5];
 
