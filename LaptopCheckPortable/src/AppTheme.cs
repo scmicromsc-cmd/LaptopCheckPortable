@@ -166,11 +166,11 @@ internal static class AppTheme
                 (button.ClientSize.Height - iconSize) / 2 - 1,
                 iconSize,
                 iconSize);
-            DrawIcon(g, iconName, iconBounds, Color.FromArgb(160, 205, 255));
+            DrawIcon(g, iconName, iconBounds, Color.FromArgb(160, 205, 255), 1.55f);
         };
     }
 
-    public static void DrawIcon(Graphics graphics, string name, Rectangle bounds, Color color)
+    public static void DrawIcon(Graphics graphics, string name, Rectangle bounds, Color color, float strokeWidth = 2.2f)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0) return;
 
@@ -181,7 +181,7 @@ internal static class AppTheme
             graphics.TranslateTransform(bounds.X, bounds.Y);
             graphics.ScaleTransform(bounds.Width / 24f, bounds.Height / 24f);
 
-            using var pen = new Pen(color, 1.55f)
+            using var pen = new Pen(color, strokeWidth)
             {
                 StartCap = LineCap.Round,
                 EndCap = LineCap.Round,
