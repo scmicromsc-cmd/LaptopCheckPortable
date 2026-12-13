@@ -15,6 +15,7 @@ on:
       - feature/diagnostics-audio-suite
       - feature/main-ui-layout-tools
       - feature/hawk-portable-driver-test
+      - work/275-ui-cleanup
     paths:
       - 'LaptopCheckPortable/src/**'
       - '.github/workflows/build.yml'
