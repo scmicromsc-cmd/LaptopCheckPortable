@@ -92,7 +92,7 @@ public sealed class MainForm : Form
 
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 166));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 174));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         Controls.Add(root);
@@ -232,8 +232,8 @@ public sealed class MainForm : Form
 
         // Укладываем заголовок и оба ряда в реальную высоту карточки с учётом DPI и отступов.
         testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
 
         var testsTitle = SectionTitle("Быстрые тесты");
         testsLayout.Controls.Add(testsTitle, 0, 0);
