@@ -198,7 +198,7 @@ public sealed class DiskHealthForm : Form
         });
     }
 
-    private static Control CreateMessageCard(string titleText, string messageText)
+    private Control CreateMessageCard(string titleText, string messageText)
     {
         var panel = new Panel
         {
