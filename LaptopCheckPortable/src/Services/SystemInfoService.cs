@@ -72,7 +72,14 @@ public sealed class SystemInfoService
                         count++;
                 }
             }
-            return count > 0 ? count.ToString() + (count == 1 ? " модуль" : " модуля") : "Нет данных";
+            if (count == 0)
+                return "Нет данных";
+            int lastTwo = count % 100;
+            string suffix = lastTwo is >= 11 and <= 14 ? " модулей"
+                : count % 10 == 1 ? " модуль"
+                : count % 10 is >= 2 and <= 4 ? " модуля"
+                : " модулей";
+            return count.ToString() + suffix;
         }
         catch
         {
