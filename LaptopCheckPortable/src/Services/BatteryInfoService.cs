@@ -25,14 +25,20 @@ public sealed class BatteryInfoService
         var dischargeRate = Number(statusData, "DischargeRate");
         var percent = Number(winBattery, "EstimatedChargeRemaining");
 
+        if (percent < 0 && full > 0 && remaining >= 0)
+            percent = (long)Math.Clamp(Math.Round(remaining * 100d / full), 0d, 100d);
+
         var charging = Boolean(statusData, "Charging");
         var discharging = Boolean(statusData, "Discharging");
         var online = Boolean(statusData, "PowerOnline");
+        var powerLine = SystemInformation.PowerStatus.PowerLineStatus;
 
         var state = BatteryState(winBattery, charging, discharging, online);
-        var source = online || SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Online
+        var source = online || powerLine == PowerLineStatus.Online
             ? "От сети"
-            : discharging ? "От аккумулятора" : "Не определён";
+            : discharging || powerLine == PowerLineStatus.Offline
+                ? "От аккумулятора"
+                : "Не определён";
 
         var remainingMinutes = Number(winBattery, "EstimatedRunTime");
         if (remainingMinutes <= 0 || remainingMinutes >= 71582788)
@@ -50,18 +56,14 @@ public sealed class BatteryInfoService
             ? Math.Clamp(100d - full * 100d / design, 0d, 100d)
             : (double?)null;
 
-        var deviceName = String(staticData, "DeviceName");
-        var manufacturer = String(staticData, "ManufactureName");
-        var chemistry = Chemistry(staticData, winBattery);
-
         return new BatteryInfo(
             source,
             state,
             TimeText(fullRuntimeMinutes),
             TimeText(remainingMinutes),
-            deviceName,
-            manufacturer,
-            chemistry,
+            String(staticData, "DeviceName"),
+            String(staticData, "ManufactureName"),
+            Chemistry(staticData, winBattery),
             CapacityText(design),
             CapacityText(full),
             CapacityText(remaining),
@@ -120,12 +122,25 @@ public sealed class BatteryInfoService
     {
         var raw = String(data, "Chemistry") ?? String(battery, "Chemistry");
         if (string.IsNullOrWhiteSpace(raw)) return "Нет данных";
+
+        if (int.TryParse(raw, out var code))
+            return code switch
+            {
+                3 => "Свинцово-кислотная",
+                4 => "Ni-Cd",
+                5 => "Ni-MH",
+                6 => "Li-ion",
+                8 => "Li-polymer",
+                _ => "Другая"
+            };
+
         if (raw.Contains("LION", StringComparison.OrdinalIgnoreCase) ||
             raw.Contains("Li-ion", StringComparison.OrdinalIgnoreCase)) return "Li-ion";
         if (raw.Contains("LiPo", StringComparison.OrdinalIgnoreCase) ||
             raw.Contains("Poly", StringComparison.OrdinalIgnoreCase)) return "Li-polymer";
         if (raw.Contains("NiCd", StringComparison.OrdinalIgnoreCase)) return "Ni-Cd";
         if (raw.Contains("NiMH", StringComparison.OrdinalIgnoreCase)) return "Ni-MH";
+        if (raw.Contains("PbAc", StringComparison.OrdinalIgnoreCase)) return "Свинцово-кислотная";
         return raw;
     }
 
@@ -136,10 +151,12 @@ public sealed class BatteryInfoService
         var status = Number(battery, "BatteryStatus");
         return status switch
         {
+            1 => "Разряжается",
             2 => "Подключена к питанию",
             3 => "Полностью заряжена",
             4 => "Низкий заряд",
             5 => "Критический заряд",
+            6 or 7 => "Заряжается",
             _ when online => "От сети",
             _ => "Состояние не определено"
         };
