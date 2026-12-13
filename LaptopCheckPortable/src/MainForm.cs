@@ -34,6 +34,9 @@ public sealed class MainForm : Form
     private readonly Label _diskTemp = ValueLabel("Нет данных");
     private string _lastCpuDiagnostic = "";
     private IReadOnlyList<TemperatureService.TemperatureReading> _lastTemperatureReadings = Array.Empty<TemperatureService.TemperatureReading>();
+    private readonly DiskHealthService _diskHealth = new();
+    private DateTime _lastDiskTemperatureRead;
+    private string _cachedDiskTemperature = "Нет данных";
     private bool _updatingLogScrollBar;
 
     private readonly TextBox _log = new()
@@ -733,20 +736,28 @@ public sealed class MainForm : Form
                 x.HardwareName.Contains("Chipset", StringComparison.OrdinalIgnoreCase))
                 .Select(x => x.Value).ToArray();
 
-            var disks = values
-                .Where(x => x.Kind.Contains("Storage", StringComparison.OrdinalIgnoreCase) ||
-                            x.Kind.Contains("Nvme", StringComparison.OrdinalIgnoreCase))
-                .GroupBy(x => x.HardwareName)
-                .Select(g => (Name: g.Key, Temperature: g.Max(x => x.Value)))
-                .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-
             _cpuTemp.Text = cpu.Length > 0 ? $"{cpu.Max():0} °C" : "Нет данных";
             _gpuTemp.Text = gpu.Length > 0 ? $"{gpu.Max():0} °C" : "Нет данных";
             _pchTemp.Text = pch.Length > 0 ? $"{pch.Max():0} °C" : "Нет данных";
-            _diskTemp.Text = disks.Length > 0
-                ? string.Join(Environment.NewLine, disks.Select((disk, index) => $"SSD {index + 1}: {disk.Temperature:0} °C"))
-                : "Нет данных";
+            // Read only the drive's own SMART composite temperature. Cache it for
+            // 15 seconds so the four-second UI refresh does not repeatedly query disks.
+            if (DateTime.UtcNow - _lastDiskTemperatureRead >= TimeSpan.FromSeconds(15))
+            {
+                try
+                {
+                    var disks = _diskHealth.ReadSmartTemperatures();
+                    _cachedDiskTemperature = disks.Count > 0
+                        ? string.Join(Environment.NewLine,
+                            disks.Select((disk, index) => $"SSD {index + 1}: {disk.Temperature} °C"))
+                        : "Нет данных";
+                }
+                catch
+                {
+                    _cachedDiskTemperature = "Нет данных";
+                }
+                _lastDiskTemperatureRead = DateTime.UtcNow;
+            }
+            _diskTemp.Text = _cachedDiskTemperature;
 
             if (cpu.Length == 0)
             {
