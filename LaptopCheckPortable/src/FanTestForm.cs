@@ -77,14 +77,13 @@ public sealed class FanTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill, Padding = new Padding(16),
-            ColumnCount = 1, RowCount = 6, BackColor = Back
+            ColumnCount = 1, RowCount = 5, BackColor = Back
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         Controls.Add(root);
 
         root.Controls.Add(new Label
@@ -128,12 +127,6 @@ public sealed class FanTestForm : Form
         _status.Padding = new Padding(2, 8, 2, 0);
         root.Controls.Add(_status, 0, 4);
 
-        var footer = new Panel { Dock = DockStyle.Fill, BackColor = Back };
-        var close = new Button { Text = "Закрыть", Width = 110, Height = 36, Dock = DockStyle.Right };
-        AppTheme.StyleButton(close);
-        close.Click += (_, _) => Close();
-        footer.Controls.Add(close);
-        root.Controls.Add(footer, 0, 5);
     }
 
     private async Task RefreshFansAsync()
