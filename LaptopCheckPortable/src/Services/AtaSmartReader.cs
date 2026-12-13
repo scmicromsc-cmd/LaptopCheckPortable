@@ -14,7 +14,6 @@ internal static class AtaSmartReader
 {
     private const uint IoctlSmartReceiveDriveData = 0x0007C088;
     private const uint GenericRead = 0x80000000;
-    private const uint GenericWrite = 0x40000000;
     private const uint ShareRead = 0x00000001;
     private const uint ShareWrite = 0x00000002;
     private const uint OpenExisting = 3;
@@ -28,7 +27,7 @@ internal static class AtaSmartReader
 
         using var handle = CreateFile(
             $@"\\.\PhysicalDrive{physicalDriveNumber}",
-            GenericRead | GenericWrite,
+            GenericRead,
             ShareRead | ShareWrite,
             IntPtr.Zero,
             OpenExisting,
