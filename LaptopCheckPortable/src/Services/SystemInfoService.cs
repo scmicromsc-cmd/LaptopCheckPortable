@@ -23,8 +23,9 @@ public sealed class SystemInfoService
         var ramBytes = ReadUInt64(
             "SELECT TotalPhysicalMemory FROM Win32_ComputerSystem",
             "TotalPhysicalMemory");
-        var memoryModules = ReadMemoryModuleCount();
-        var memorySlots = ReadMemorySlotInfo();
+        var memoryInfo = ReadMemoryConfiguration();
+        var memoryModules = memoryInfo.Modules;
+        var memorySlots = memoryInfo.Slots;
 
         var os = First(
             "SELECT Caption, Version, OSArchitecture FROM Win32_OperatingSystem",
@@ -59,83 +60,63 @@ public sealed class SystemInfoService
             DateTime.Now);
     }
 
-    private static string ReadMemoryModuleCount()
+    private static (string Modules, string Slots) ReadMemoryConfiguration()
     {
+        int installed = 0;
         try
         {
             using var searcher = new ManagementObjectSearcher(
                 "SELECT Capacity FROM Win32_PhysicalMemory");
-            int count = 0;
             foreach (ManagementObject item in searcher.Get())
             {
                 using (item)
                 {
                     if (TryReadPositiveCapacity(item["Capacity"]))
-                        count++;
+                        installed++;
                 }
             }
-            if (count == 0)
-                return "Нет данных";
-            int lastTwo = count % 100;
-            string suffix = lastTwo is >= 11 and <= 14 ? " модулей"
-                : count % 10 == 1 ? " модуль"
-                : count % 10 is >= 2 and <= 4 ? " модуля"
-                : " модулей";
-            return count.ToString() + suffix;
         }
         catch
         {
-            return "Нет данных";
+            return ("Нет данных", "Нет данных");
         }
-    }
 
-    private static string ReadMemorySlotInfo()
-    {
+        string modules = installed > 0
+            ? installed + (installed % 100 is >= 11 and <= 14 ? " модулей"
+                : installed % 10 == 1 ? " модуль"
+                : installed % 10 is >= 2 and <= 4 ? " модуля"
+                : " модулей")
+            : "Нет данных";
+
         try
         {
             int totalSlots = 0;
-            using (var searcher = new ManagementObjectSearcher(
-                "SELECT MemoryDevices FROM Win32_PhysicalMemoryArray"))
+            using var searcher = new ManagementObjectSearcher(
+                "SELECT MemoryDevices FROM Win32_PhysicalMemoryArray");
+            foreach (ManagementObject item in searcher.Get())
             {
-                foreach (ManagementObject item in searcher.Get())
+                using (item)
                 {
-                    using (item)
+                    if (item["MemoryDevices"] is not null)
                     {
-                        if (item["MemoryDevices"] is not null)
-                        {
-                            int slots = Convert.ToInt32(item["MemoryDevices"]);
-                            if (slots > 0 && slots <= 64)
-                                totalSlots += slots;
-                        }
+                        int slots = Convert.ToInt32(item["MemoryDevices"]);
+                        if (slots > 0 && slots <= 64)
+                            totalSlots += slots;
                     }
                 }
             }
 
-            int installed = 0;
-            using (var searcher = new ManagementObjectSearcher(
-                "SELECT Capacity FROM Win32_PhysicalMemory"))
-            {
-                foreach (ManagementObject item in searcher.Get())
-                {
-                    using (item)
-                    {
-                        if (TryReadPositiveCapacity(item["Capacity"]))
-                            installed++;
-                    }
-                }
-            }
-
-            // Win32_PhysicalMemoryArray reports the number of memory devices
-            // supported by the firmware. Treat it as advisory SMBIOS data.
-            if (totalSlots <= 0 || installed <= 0 || installed > totalSlots)
-                return "Нет данных";
+            // SMBIOS/BIOS reports supported memory-device positions; firmware
+            // may include soldered memory or provide an incomplete slot count.
+            if (totalSlots <= 0 || totalSlots > 64 || installed <= 0 || installed > totalSlots)
+                return (modules, "Нет данных");
 
             int free = totalSlots - installed;
-            return $"Всего: {totalSlots} · свободно: {free} (по BIOS)";
+            return (modules, $"Всего: {totalSlots} · свободно: {free} (по BIOS)");
         }
         catch
         {
-            return "Нет данных";
+            return (modules, "Нет данных");
         }
     }
 
