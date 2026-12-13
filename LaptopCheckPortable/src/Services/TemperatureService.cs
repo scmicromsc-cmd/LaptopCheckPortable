@@ -41,6 +41,41 @@ public sealed class TemperatureService : IDisposable
         }
     }
 
+    public string FanDiagnosticSummary
+    {
+        get
+        {
+            if (!_opened)
+                return "Служба датчиков не запущена: " + _openError;
+
+            int hardwareCount = 0;
+            int fanCount = 0;
+            var devices = new List<string>();
+            foreach (var hardware in _computer.Hardware)
+                CountFanDiagnostics(hardware, devices, ref hardwareCount, ref fanCount);
+
+            string names = devices.Count == 0
+                ? "Устройства мониторинга не перечислены."
+                : "Устройства: " + string.Join(", ", devices.Take(6));
+            return $"Проверено узлов: {hardwareCount}; датчиков оборотов: {fanCount}. {names}";
+        }
+    }
+
+    private static void CountFanDiagnostics(
+        IHardware hardware, List<string> devices, ref int hardwareCount, ref int fanCount)
+    {
+        hardwareCount++;
+        try
+        {
+            if (devices.Count < 8)
+                devices.Add(hardware.Name + " (" + hardware.HardwareType + ")");
+            fanCount += hardware.Sensors.Count(sensor => sensor.SensorType == SensorType.Fan);
+            foreach (var child in hardware.SubHardware)
+                CountFanDiagnostics(child, devices, ref hardwareCount, ref fanCount);
+        }
+        catch { /* One inaccessible controller must not hide the remaining diagnostic. */ }
+    }
+
     public TemperatureService()
     {
         try
