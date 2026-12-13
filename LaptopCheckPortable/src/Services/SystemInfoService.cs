@@ -25,6 +25,7 @@ public sealed class SystemInfoService
             "TotalPhysicalMemory");
         var memoryInfo = ReadMemoryConfiguration();
         var memoryModules = memoryInfo.Modules;
+        var memorySoldered = memoryInfo.Soldered;
         var memorySlots = memoryInfo.Slots;
 
         var os = First(
@@ -51,6 +52,7 @@ public sealed class SystemInfoService
                 ? $"{ramBytes / 1024d / 1024 / 1024:0.0} ГБ"
                 : "Нет данных",
             memoryModules,
+            memorySoldered,
             memorySlots,
             string.IsNullOrWhiteSpace(gpu) ? "Нет данных" : gpu,
             string.IsNullOrWhiteSpace(drives) ? "Нет данных" : drives,
@@ -60,25 +62,45 @@ public sealed class SystemInfoService
             DateTime.Now);
     }
 
-    private static (string Modules, string Slots) ReadMemoryConfiguration()
+    private static (string Modules, string Soldered, string Slots) ReadMemoryConfiguration()
     {
         int installed = 0;
+        int soldered = 0;
+        bool solderedKnown = true;
         try
         {
             using var searcher = new ManagementObjectSearcher(
-                "SELECT Capacity FROM Win32_PhysicalMemory");
+                "SELECT Capacity, FormFactor, DeviceLocator FROM Win32_PhysicalMemory");
             foreach (ManagementObject item in searcher.Get())
             {
                 using (item)
                 {
-                    if (TryReadPositiveCapacity(item["Capacity"]))
-                        installed++;
+                    if (!TryReadPositiveCapacity(item["Capacity"]))
+                        continue;
+
+                    installed++;
+                    int formFactor = 0;
+                    try { formFactor = Convert.ToInt32(item["FormFactor"] ?? 0); }
+                    catch { }
+
+                    string locator = Convert.ToString(item["DeviceLocator"]) ?? "";
+                    bool explicitlySoldered =
+                        formFactor is 19 or 26 or 27 ||
+                        locator.Contains("onboard", StringComparison.OrdinalIgnoreCase) ||
+                        locator.Contains("soldered", StringComparison.OrdinalIgnoreCase) ||
+                        locator.Contains("system board", StringComparison.OrdinalIgnoreCase);
+                    bool explicitlySocketed = formFactor is 13 or 17;
+
+                    if (explicitlySoldered)
+                        soldered++;
+                    else if (!explicitlySocketed)
+                        solderedKnown = false;
                 }
             }
         }
         catch
         {
-            return ("Нет данных", "Нет данных");
+            return ("Нет данных", "Нет данных", "Нет данных");
         }
 
         string modules = installed > 0
@@ -86,6 +108,9 @@ public sealed class SystemInfoService
                 : installed % 10 == 1 ? " модуль"
                 : installed % 10 is >= 2 and <= 4 ? " модуля"
                 : " модулей")
+            : "Нет данных";
+        string solderedText = installed > 0 && solderedKnown
+            ? soldered == 0 ? "Нет" : soldered + (soldered % 10 == 1 && soldered % 100 != 11 ? " модуль" : " модуля")
             : "Нет данных";
 
         try
@@ -109,14 +134,14 @@ public sealed class SystemInfoService
             // SMBIOS/BIOS reports supported memory-device positions; firmware
             // may include soldered memory or provide an incomplete slot count.
             if (totalSlots <= 0 || totalSlots > 64 || installed <= 0 || installed > totalSlots)
-                return (modules, "Нет данных");
+                return (modules, solderedText, "Нет данных");
 
             int free = totalSlots - installed;
-            return (modules, $"Всего: {totalSlots} · свободно: {free} (по BIOS)");
+            return (modules, solderedText, $"Всего: {totalSlots} · свободно: {free} (по BIOS)");
         }
         catch
         {
-            return (modules, "Нет данных");
+            return (modules, solderedText, "Нет данных");
         }
     }
 
