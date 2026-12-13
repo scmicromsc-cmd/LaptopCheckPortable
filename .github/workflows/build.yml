@@ -56,10 +56,17 @@ jobs:
           -p:BuildNumber=${{ github.run_number }}
           --output publish/${{ matrix.rid }}
 
+      - name: Report executable size
+        shell: pwsh
+        run: |
+          $exe = Get-Item "publish/${{ matrix.rid }}/LaptopCheck.exe"
+          $sizeMiB = [math]::Round($exe.Length / 1MB, 2)
+          "LaptopCheck.exe: $sizeMiB MiB" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
       - name: Upload application
         uses: actions/upload-artifact@v4
         with:
           name: LaptopCheck-${{ matrix.rid }}
-          path: publish/${{ matrix.rid }}/
+          path: publish/${{ matrix.rid }}/LaptopCheck.exe
           if-no-files-found: error
           retention-days: 14
