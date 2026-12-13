@@ -103,14 +103,9 @@ public sealed class SystemInfoService
             return ("Нет данных", "Нет данных", "Нет данных");
         }
 
-        string modules = installed > 0
-            ? installed + (installed % 100 is >= 11 and <= 14 ? " модулей"
-                : installed % 10 == 1 ? " модуль"
-                : installed % 10 is >= 2 and <= 4 ? " модуля"
-                : " модулей")
-            : "Нет данных";
+        string modules = installed > 0 ? FormatModuleCount(installed) : "Нет данных";
         string solderedText = installed > 0 && solderedKnown
-            ? soldered == 0 ? "Нет" : soldered + (soldered % 10 == 1 && soldered % 100 != 11 ? " модуль" : " модуля")
+            ? soldered == 0 ? "Нет" : FormatModuleCount(soldered)
             : "Нет данных";
 
         try
@@ -144,6 +139,12 @@ public sealed class SystemInfoService
             return (modules, solderedText, "Нет данных");
         }
     }
+
+    private static string FormatModuleCount(int count) =>
+        count + (count % 100 is >= 11 and <= 14 ? " модулей"
+            : count % 10 == 1 ? " модуль"
+            : count % 10 is >= 2 and <= 4 ? " модуля"
+            : " модулей");
 
     private static bool TryReadPositiveCapacity(object? value)
     {
