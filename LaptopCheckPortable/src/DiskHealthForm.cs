@@ -83,8 +83,8 @@ public sealed class DiskHealthForm : Form
 
     private void LoadDisks()
     {
-        _diskButtons.Controls.Clear();
-        _diskContent.Controls.Clear();
+        ClearControls(_diskButtons);
+        ClearControls(_diskContent);
         _diskItems.Clear();
         _summary.Text = "Получение данных накопителей…";
 
@@ -136,8 +136,14 @@ public sealed class DiskHealthForm : Form
     {
         foreach (var item in _diskItems)
             AppTheme.SetSegmentButtonActive(item.Button, ReferenceEquals(item.Disk, disk));
-        _diskContent.Controls.Clear();
+        ClearControls(_diskContent);
         _diskContent.Controls.Add(CreateDiskView(disk));
+    }
+
+    private static void ClearControls(Control parent)
+    {
+        while (parent.Controls.Count > 0)
+            parent.Controls[0].Dispose();
     }
 
     private Control CreateDiskView(DiskHealthInfo disk)
