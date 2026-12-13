@@ -23,6 +23,7 @@ public sealed class SystemInfoService
         var ramBytes = ReadUInt64(
             "SELECT TotalPhysicalMemory FROM Win32_ComputerSystem",
             "TotalPhysicalMemory");
+        var memoryModules = ReadMemoryModuleCount();
 
         var os = First(
             "SELECT Caption, Version, OSArchitecture FROM Win32_OperatingSystem",
@@ -47,12 +48,42 @@ public sealed class SystemInfoService
             ramBytes > 0
                 ? $"{ramBytes / 1024d / 1024 / 1024:0.0} ГБ"
                 : "Нет данных",
+            memoryModules,
             string.IsNullOrWhiteSpace(gpu) ? "Нет данных" : gpu,
             string.IsNullOrWhiteSpace(drives) ? "Нет данных" : drives,
             string.IsNullOrWhiteSpace(display) ? "Нет данных" : display,
             battery,
             wear,
             DateTime.Now);
+    }
+
+    private static string ReadMemoryModuleCount()
+    {
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                "SELECT Capacity FROM Win32_PhysicalMemory");
+            int count = 0;
+            foreach (ManagementObject item in searcher.Get())
+            {
+                using (item)
+                {
+                    if (TryReadPositiveCapacity(item["Capacity"]))
+                        count++;
+                }
+            }
+            return count > 0 ? count.ToString() + (count == 1 ? " модуль" : " модуля") : "Нет данных";
+        }
+        catch
+        {
+            return "Нет данных";
+        }
+    }
+
+    private static bool TryReadPositiveCapacity(object? value)
+    {
+        try { return value != null && Convert.ToUInt64(value) > 0; }
+        catch { return false; }
     }
 
     private static string First(string query, params string[] fields)
