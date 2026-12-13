@@ -118,6 +118,7 @@ public sealed class MainForm : Form
         {
             e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             using var format = (StringFormat)StringFormat.GenericTypographic.Clone();
+            format.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces;
             using var whiteBrush = new SolidBrush(MainText);
             using var redBrush = new SolidBrush(Color.FromArgb(239, 68, 68));
             float gapPosition = e.Graphics.MeasureString("сц ", brandFont, PointF.Empty, format).Width;
