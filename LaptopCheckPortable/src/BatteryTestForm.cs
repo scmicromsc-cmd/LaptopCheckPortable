@@ -1,5 +1,4 @@
 using LaptopCheck.Services;
-using System.Diagnostics;
 
 namespace LaptopCheck;
 
@@ -67,10 +66,7 @@ public sealed class BatteryTestForm : Form
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Back };
         var refresh = MakeButton("Обновить");
         refresh.Click += (_, _) => RefreshData();
-        var report = MakeButton("Отчёт Windows");
-        report.Click += (_, _) => CreateReport();
         footer.Controls.Add(refresh);
-        footer.Controls.Add(report);
         root.Controls.Add(footer, 0, 4);
     }
 
@@ -122,26 +118,4 @@ public sealed class BatteryTestForm : Form
         }
     }
 
-    private void CreateReport()
-    {
-        try
-        {
-            var path = Path.Combine(AppContext.BaseDirectory, "Reports", "Отчёт-батареи.html");
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            using var process = Process.Start(new ProcessStartInfo("powercfg", $"/batteryreport /output \"{path}\"")
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true
-            });
-            process?.WaitForExit(15000);
-            if (File.Exists(path))
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-            else
-                MessageBox.Show(this, "Windows не смогла сформировать отчёт батареи.", "Аккумулятор");
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, ex.Message, "Ошибка отчёта батареи");
-        }
-    }
 }
