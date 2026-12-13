@@ -630,18 +630,31 @@ public sealed class MainForm : Form
         var systemTask = Task.Run(() => _system.Read());
         var temperatureTask = Task.Run(() => new TemperatureService());
 
-        await RefreshSystemInfoAsync(systemTask);
+        var systemLoading = RefreshSystemInfoAsync(systemTask);
+        var temperatureLoading = InitializeTemperaturesAsync(temperatureTask);
+        await Task.WhenAll(systemLoading, temperatureLoading);
+    }
 
+    private async Task InitializeTemperaturesAsync(Task<TemperatureService> temperatureTask)
+    {
         try
         {
             _temperatures = await temperatureTask;
+            if (IsDisposed || Disposing)
+            {
+                _temperatures.Dispose();
+                _temperatures = null;
+                return;
+            }
+
             RefreshTemperatures();
             _timer.Start();
             Log("Датчики оборудования готовы.");
         }
         catch (Exception ex)
         {
-            Log("Не удалось запустить датчики: " + ex.Message);
+            if (!IsDisposed && !Disposing)
+                Log("Не удалось запустить датчики: " + ex.Message);
         }
     }
 
