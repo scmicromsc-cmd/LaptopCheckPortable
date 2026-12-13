@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
 namespace LaptopCheck;
@@ -11,10 +12,14 @@ internal sealed class DarkPicker : Control
     private readonly List<string> _items = new();
     private int _selectedIndex = -1;
 
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public List<string> Items => _items;
 
     public event EventHandler? SelectedIndexChanged;
 
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int SelectedIndex
     {
         get => _selectedIndex;
