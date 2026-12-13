@@ -102,8 +102,8 @@ public sealed class BatteryTestForm : Form
             Text = caption,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Height = 34,
-            MinimumSize = new Size(0, 34),
+            Height = 38,
+            MinimumSize = new Size(0, 38),
             FlatStyle = FlatStyle.Flat,
             BackColor = Panel,
             ForeColor = TextColor,
@@ -114,7 +114,9 @@ public sealed class BatteryTestForm : Form
         AppTheme.StyleButton(button);
         button.AutoSize = true;
         button.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        button.MinimumSize = new Size(0, 34);
+        button.MinimumSize = new Size(0, 38);
+        button.Height = 38;
+        button.Padding = new Padding(12, 4, 12, 4);
         return button;
     }
 
