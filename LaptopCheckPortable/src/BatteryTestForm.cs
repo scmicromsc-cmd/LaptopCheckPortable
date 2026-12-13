@@ -50,12 +50,13 @@ public sealed class BatteryTestForm : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(10, 8, 10, 8),
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 4,
             BackColor = Back
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         Controls.Add(root);
 
         root.Controls.Add(new Label
@@ -93,10 +94,12 @@ public sealed class BatteryTestForm : Form
         };
         var refresh = MakeButton("Обновить");
         refresh.Location = new Point(0, 3);
-        refresh.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        refresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         refresh.Click += (_, _) => RefreshData();
         footer.Controls.Add(refresh);
+        footer.Resize += (_, _) => refresh.Location = new Point(Math.Max(0, footer.ClientSize.Width - refresh.Width), 3);
         root.Controls.Add(footer, 0, 2);
+        root.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = Back }, 0, 3);
     }
 
     private static Button MakeButton(string caption)
