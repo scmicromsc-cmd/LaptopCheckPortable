@@ -51,7 +51,6 @@ jobs:
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true
-          -p:Version=1.0.${{ github.run_number }}
           --output publish/${{ matrix.rid }}
 
       - name: Upload application
