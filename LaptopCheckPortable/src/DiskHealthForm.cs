@@ -195,6 +195,12 @@ public sealed class DiskHealthForm : Form
         rowLabels.Add((AddRow(surface, y, "Время работы", FormatDuration(disk.PowerOnHours),
             "Циклы питания", FormatSmartCount(disk.PowerCycles)), y)); y += 31;
 
+        if (disk.MediaType == "SSD")
+        {
+            rowLabels.Add((AddRow(surface, y, "Износ ресурса", Format(disk.Wear, "%"),
+                "Остаток ресурса", disk.Wear.HasValue ? $"{Math.Clamp(100 - disk.Wear.Value, 0, 100)}%" : "Нет данных"), y)); y += 31;
+        }
+
         if (disk.BusType is "SATA" or "ATA")
         {
             rowLabels.Add((AddRow(surface, y, "Переназначенные", FormatSmartCount(disk.ReallocatedSectors),
@@ -202,12 +208,7 @@ public sealed class DiskHealthForm : Form
             rowLabels.Add((AddRow(surface, y, "Неисправимые", FormatSmartCount(disk.UncorrectableSectors),
                 "Ошибки интерфейса", FormatSmartCount(disk.UdmaCrcErrors)), y)); y += 31;
         }
-        else if (disk.MediaType == "SSD")
-        {
-            AddRow(surface, y, "Износ ресурса", Format(disk.Wear, "%"),
-                "Остаток ресурса", disk.Wear.HasValue ? $"{Math.Clamp(100 - disk.Wear.Value, 0, 100)}%" : "Нет данных"); y += 31;
-        }
-        else
+        else if (disk.MediaType != "SSD")
         {
             rowLabels.Add((AddRow(surface, y, "Износ ресурса", Format(disk.Wear, "%"),
                 "Состояние", disk.Health), y)); y += 31;
