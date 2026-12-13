@@ -148,7 +148,7 @@ internal static class AppTheme
             Size textSize = TextRenderer.MeasureText(
                 title, button.Font, Size.Empty,
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-            const int iconSize = 24;
+            const int iconSize = 32;
             const int spacing = 7;
             int totalWidth = textSize.Width + spacing + iconSize;
             int startX = Math.Max(8, (button.ClientSize.Width - totalWidth) / 2);
@@ -181,7 +181,7 @@ internal static class AppTheme
             graphics.TranslateTransform(bounds.X, bounds.Y);
             graphics.ScaleTransform(bounds.Width / 24f, bounds.Height / 24f);
 
-            using var pen = new Pen(color, 2.2f)
+            using var pen = new Pen(color, 1.55f)
             {
                 StartCap = LineCap.Round,
                 EndCap = LineCap.Round,
