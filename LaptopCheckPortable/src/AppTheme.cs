@@ -189,19 +189,20 @@ internal static class AppTheme
             switch (name)
             {
                 case "keyboard":
-                    DrawRoundedOutline(graphics, pen, 1.5f, 4f, 21f, 16f, 2f);
+                    // Individual keycaps make the silhouette read as a real keyboard.
+                    DrawRoundedOutline(graphics, pen, 1.5f, 4f, 21f, 16f, 2.2f);
                     for (int row = 0; row < 3; row++)
                     {
-                        for (int col = 0; col < 12; col++)
+                        for (int col = 0; col < 5; col++)
                         {
-                            float x = 3.2f + col * 1.48f;
-                            float y = 6f + row * 3.35f;
-                            graphics.DrawLine(pen, x, y, x + 0.75f, y);
-                            graphics.DrawLine(pen, x, y, x, y + 1.35f);
+                            float x = 3.2f + col * 3.45f;
+                            float y = 6.1f + row * 3.25f;
+                            DrawRoundedOutline(graphics, pen, x, y, 2.55f, 2.25f, 0.55f);
                         }
                     }
-                    graphics.DrawLine(pen, 6f, 17.2f, 18f, 17.2f);
-                    graphics.DrawLine(pen, 6f, 18.8f, 18f, 18.8f);
+                    DrawRoundedOutline(graphics, pen, 3.2f, 16.1f, 3.1f, 2.0f, 0.5f);
+                    DrawRoundedOutline(graphics, pen, 7.1f, 16.1f, 9.8f, 2.0f, 0.6f);
+                    DrawRoundedOutline(graphics, pen, 17.4f, 16.1f, 3.1f, 2.0f, 0.5f);
                     break;
 
                 case "display":
@@ -243,16 +244,17 @@ internal static class AppTheme
                     break;
 
                 case "smart":
-                    DrawRoundedOutline(graphics, pen, 2f, 3f, 20f, 18f, 2f);
-                    graphics.DrawEllipse(pen, 5f, 6f, 12f, 12f);
-                    graphics.DrawEllipse(pen, 9f, 10f, 4f, 4f);
-                    graphics.DrawLine(pen, 16f, 17f, 19f, 20f);
-                    using (var accent = new Pen(Color.FromArgb(34, 197, 94), 2f))
+                    // A platter and spindle, with a separate green health check.
+                    graphics.DrawEllipse(pen, 2.2f, 2.2f, 19.6f, 19.6f);
+                    graphics.DrawEllipse(pen, 6.7f, 6.7f, 10.6f, 10.6f);
+                    graphics.DrawEllipse(pen, 10.1f, 10.1f, 3.8f, 3.8f);
+                    using (var accent = new Pen(Color.FromArgb(34, 197, 94), 2.1f))
                     {
                         accent.StartCap = LineCap.Round;
                         accent.EndCap = LineCap.Round;
-                        graphics.DrawLine(accent, 15f, 6f, 17f, 8f);
-                        graphics.DrawLine(accent, 17f, 8f, 21f, 3f);
+                        accent.LineJoin = LineJoin.Round;
+                        graphics.DrawLine(accent, 14.9f, 18.1f, 17.1f, 20.1f);
+                        graphics.DrawLine(accent, 17.1f, 20.1f, 21.7f, 14.9f);
                     }
                     break;
                 case "hard-drive":
@@ -266,27 +268,31 @@ internal static class AppTheme
                     break;
 
                 case "fan":
-                    graphics.DrawEllipse(pen, 1.5f, 1.5f, 21f, 21f);
+                    // Five broad swept blades around a clear central hub; no outer ring.
                     for (int i = 0; i < 5; i++)
                     {
                         GraphicsState bladeState = graphics.Save();
-                        graphics.TranslateTransform(12f, 12f);
-                        graphics.RotateTransform(i * 72f);
-                        using var blade = new GraphicsPath();
-                        blade.AddBezier(-1f, -1f, -3.5f, -4f, -2.8f, -8f, 0.5f, -9f);
-                        blade.AddBezier(0.5f, -9f, 3.5f, -7f, 2.5f, -3f, 1f, -1f);
-                        blade.CloseFigure();
-                        graphics.FillPath(new SolidBrush(Color.FromArgb(55, PrimaryText)), blade);
-                        graphics.DrawPath(pen, blade);
-                        graphics.Restore(bladeState);
+                        try
+                        {
+                            graphics.TranslateTransform(12f, 12f);
+                            graphics.RotateTransform(i * 72f);
+                            using var blade = new GraphicsPath();
+                            blade.AddBezier(-1.2f, -1.8f, -3.2f, -3.8f, -4.7f, -7.4f, -2.4f, -9.4f);
+                            blade.AddBezier(-2.4f, -9.4f, 1.2f, -10.0f, 2.8f, -6.4f, 2.0f, -3.5f);
+                            blade.AddBezier(2.0f, -3.5f, 1.5f, -2.4f, 1.1f, -1.8f, 0.8f, -1.3f);
+                            blade.CloseFigure();
+                            using var bladeFill = new SolidBrush(Color.FromArgb(42, color));
+                            graphics.FillPath(bladeFill, blade);
+                            graphics.DrawPath(pen, blade);
+                        }
+                        finally
+                        {
+                            graphics.Restore(bladeState);
+                        }
                     }
-                    graphics.DrawEllipse(pen, 9f, 9f, 6f, 6f);
-                    using (var accent = new Pen(Color.FromArgb(239, 68, 68), 1.7f))
-                    {
-                        accent.StartCap = LineCap.Round;
-                        accent.EndCap = LineCap.Round;
-                        graphics.DrawArc(accent, 3f, 3f, 18f, 18f, 300f, 42f);
-                    }
+                    graphics.DrawEllipse(pen, 9.3f, 9.3f, 5.4f, 5.4f);
+                    using (var hub = new SolidBrush(Color.FromArgb(239, 68, 68)))
+                        graphics.FillEllipse(hub, 11.1f, 11.1f, 1.8f, 1.8f);
                     break;
 
                 case "audio-lines":
