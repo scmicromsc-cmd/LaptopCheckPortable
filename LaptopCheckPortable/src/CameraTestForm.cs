@@ -66,20 +66,28 @@ public sealed class CameraTestForm : Form
         AppTheme.StyleButton(_refresh);
         _refresh.Click += async (_, _) => await DetectCamerasAsync();
         header.Controls.Add(_refresh);
-        header.Resize += (_, _) => _refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - _refresh.Width), 8);
+        header.Resize += (_, _) =>
+        {
+            int textWidth = Math.Max(100, header.ClientSize.Width - 130);
+            foreach (Control control in header.Controls)
+                if (control is Label label) label.Width = textWidth;
+            _refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - _refresh.Width), 8);
+        };
         header.Controls.Add(new Label
         {
             Text = "Проверка веб-камеры",
-            Dock = DockStyle.Top,
-            Height = 30,
+            Location = Point.Empty,
+            Size = new Size(Math.Max(100, header.ClientSize.Width - 130), 30),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             Font = new Font("Segoe UI Semibold", 15),
             ForeColor = TextColor
         });
         header.Controls.Add(new Label
         {
             Text = "Проверка видеопотока, разрешения и частоты кадров",
-            Dock = DockStyle.Bottom,
-            Height = 23,
+            Location = new Point(0, 31),
+            Size = new Size(Math.Max(100, header.ClientSize.Width - 130), 23),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             ForeColor = Muted
         });
         _refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - _refresh.Width), 8);
@@ -156,7 +164,7 @@ public sealed class CameraTestForm : Form
 
         var hint = new Label
         {
-            Text = "Выберите устройство и нажмите «Запустить». Изображение появится в окне слева. Снимок сохраняется только по вашему выбору.",
+            Text = "Выберите устройство и нажмите «Запустить». Изображение появится в окне слева.",
             Dock = DockStyle.Fill,
             ForeColor = Muted,
             TextAlign = ContentAlignment.TopLeft,
@@ -180,14 +188,6 @@ public sealed class CameraTestForm : Form
         details.Controls.Add(_stop, 0, 7);
 
     }
-
-    private static Label MetricLabel(string caption, string value) => new()
-    {
-        Text = caption + ": " + value,
-        Dock = DockStyle.Fill,
-        ForeColor = Muted,
-        TextAlign = ContentAlignment.MiddleLeft
-    };
 
     private static void ConfigureMetric(Label label)
     {
