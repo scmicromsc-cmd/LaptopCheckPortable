@@ -185,7 +185,7 @@ public sealed class CameraTestForm : Form
         };
 
         _refresh.Text = "Обновить список";
-        _refresh.Size = new System.Drawing.Size(150, 36);
+        _refresh.Size = new System.Drawing.Size(174, 36);
         _refresh.AutoSize = false;
         _refresh.Margin = new Padding(0, 0, 8, 0);
         AppTheme.StyleButton(_refresh);
@@ -193,9 +193,10 @@ public sealed class CameraTestForm : Form
         footer.Controls.Add(_refresh);
 
         _snapshot.Text = "Сделать снимок";
-        _snapshot.Size = new System.Drawing.Size(150, 36);
+        _snapshot.Size = new System.Drawing.Size(174, 36);
         _snapshot.AutoSize = false;
         _snapshot.Enabled = false;
+        _snapshot.Margin = new Padding(0, 0, 8, 0);
         AppTheme.StyleButton(_snapshot);
         _snapshot.Click += (_, _) => SaveSnapshot();
         footer.Controls.Add(_snapshot);
