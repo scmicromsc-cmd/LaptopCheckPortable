@@ -14,8 +14,8 @@ public sealed class DiskHealthForm : Form
         _temperatureReadings = temperatureReadings;
         Text = "SMART накопителей";
         StartPosition = FormStartPosition.CenterParent;
-        MinimumSize = new Size(720, 500);
-        Size = new Size(820, 620);
+        MinimumSize = new Size(860, 380);
+        Size = new Size(1000, 430);
         BackColor = AppTheme.WindowBackground;
         ForeColor = AppTheme.PrimaryText;
         Font = new Font("Segoe UI", 9.5f);
@@ -113,7 +113,7 @@ public sealed class DiskHealthForm : Form
         var card = new Panel
         {
             Width = GetCardWidth(),
-            Height = disk.BusType is "SATA" or "ATA" ? 292 : 220,
+            Height = disk.BusType is "SATA" or "ATA" ? 310 : 230,
             BackColor = AppTheme.Surface,
             Margin = new Padding(6, 0, 6, 12),
             Padding = new Padding(14)
@@ -123,25 +123,36 @@ public sealed class DiskHealthForm : Form
         {
             Text = disk.Name,
             Location = new Point(14, 12),
-            Size = new Size(card.Width - 180, 26),
+            Size = new Size(card.Width - 220, 28),
             Font = new Font("Segoe UI Semibold", 11),
             ForeColor = AppTheme.PrimaryText,
             AutoEllipsis = true
         };
-        var health = new Label
-        {
-            Text = "Здоровье: " + disk.Health,
-            Location = new Point(card.Width - 166, 12),
-            Size = new Size(148, 26),
-            TextAlign = ContentAlignment.MiddleRight,
-            Font = new Font("Segoe UI Semibold", 9),
-            ForeColor = disk.Health switch
+        int? healthPercent = disk.Wear.HasValue
+            ? Math.Clamp(100 - disk.Wear.Value, 0, 100)
+            : null;
+        string healthText = healthPercent.HasValue
+            ? $"Здоровье: {healthPercent.Value}%"
+            : "Здоровье: " + disk.Health;
+        Color healthColor = healthPercent.HasValue
+            ? healthPercent.Value >= 80 ? Color.FromArgb(74, 190, 130)
+                : healthPercent.Value >= 50 ? Color.FromArgb(235, 174, 75)
+                : Color.FromArgb(240, 90, 90)
+            : disk.Health switch
             {
                 "Исправен" => Color.FromArgb(74, 190, 130),
                 "Неисправен" => Color.FromArgb(240, 90, 90),
                 "Предупреждение" => Color.FromArgb(235, 174, 75),
                 _ => AppTheme.SecondaryText
-            }
+            };
+        var health = new Label
+        {
+            Text = healthText,
+            Location = new Point(card.Width - 202, 12),
+            Size = new Size(184, 28),
+            TextAlign = ContentAlignment.MiddleRight,
+            Font = new Font("Segoe UI Semibold", 9),
+            ForeColor = healthColor
         };
         card.Controls.Add(name);
         card.Controls.Add(health);
@@ -168,10 +179,11 @@ public sealed class DiskHealthForm : Form
         {
             Text = disk.Details,
             Location = new Point(14, noteY),
-            Size = new Size(card.Width - 28, 26),
-            AutoEllipsis = true,
+            Size = new Size(card.Width - 28, 38),
+            MaximumSize = new Size(card.Width - 28, 38),
+            AutoEllipsis = false,
             ForeColor = AppTheme.SecondaryText,
-            Font = new Font("Segoe UI", 8)
+            Font = new Font("Segoe UI", 8.5f)
         };
         card.Controls.Add(note);
         return card;
@@ -180,10 +192,17 @@ public sealed class DiskHealthForm : Form
     private static void AddRow(Panel card, int y, string leftName, string leftValue,
         string rightName, string rightValue)
     {
-        AddText(card, leftName, 14, y, 112, true);
-        AddText(card, leftValue, 128, y, 220, false);
-        AddText(card, rightName, 370, y, 112, true);
-        AddText(card, rightValue, 484, y, 210, false);
+        int innerWidth = Math.Max(300, card.ClientSize.Width - 28);
+        int gap = 22;
+        int columnWidth = (innerWidth - gap) / 2;
+        int labelWidth = Math.Min(112, columnWidth / 3);
+        int leftValueX = 14 + labelWidth + 4;
+        int rightX = 14 + columnWidth + gap;
+        int rightValueX = rightX + labelWidth + 4;
+        AddText(card, leftName, 14, y, labelWidth, true);
+        AddText(card, leftValue, leftValueX, y, Math.Max(80, columnWidth - labelWidth - 4), false);
+        AddText(card, rightName, rightX, y, labelWidth, true);
+        AddText(card, rightValue, rightValueX, y, Math.Max(80, columnWidth - labelWidth - 4), false);
     }
 
     private static void AddText(Panel card, string text, int x, int y, int width, bool secondary)
