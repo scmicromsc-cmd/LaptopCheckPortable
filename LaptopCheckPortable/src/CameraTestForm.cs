@@ -53,7 +53,7 @@ public sealed class CameraTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(14),
+            Padding = new Padding(16),
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Back
@@ -89,8 +89,8 @@ public sealed class CameraTestForm : Form
             BackColor = Back,
             Margin = Padding.Empty
         };
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 74));
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 26));
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
         root.Controls.Add(content, 0, 1);
 
         var previewPanel = new Panel
@@ -112,7 +112,7 @@ public sealed class CameraTestForm : Form
             ColumnCount = 1,
             RowCount = 8,
             BackColor = Surface,
-            Padding = new Padding(12),
+            Padding = new Padding(14),
             Margin = Padding.Empty
         };
         details.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
@@ -135,7 +135,7 @@ public sealed class CameraTestForm : Form
         }, 0, 0);
 
         _devices.Dock = DockStyle.Fill;
-        _devices.Dock = DockStyle.Fill;
+        _devices.Margin = new Padding(0, 3, 0, 3);
         details.Controls.Add(_devices, 0, 1);
 
         _status.Text = "Поиск камер…";
@@ -156,7 +156,8 @@ public sealed class CameraTestForm : Form
             Dock = DockStyle.Fill,
             ForeColor = Muted,
             TextAlign = ContentAlignment.TopLeft,
-            Padding = new Padding(0, 8, 0, 0)
+            Padding = new Padding(0, 6, 0, 0),
+            Margin = Padding.Empty
         };
         details.Controls.Add(hint, 0, 5);
 
@@ -185,6 +186,7 @@ public sealed class CameraTestForm : Form
 
         _refresh.Text = "Обновить список";
         _refresh.AutoSize = true;
+        _refresh.Margin = new Padding(0, 0, 8, 0);
         AppTheme.StyleButton(_refresh);
         _refresh.Click += async (_, _) => await DetectCamerasAsync();
         footer.Controls.Add(_refresh);
