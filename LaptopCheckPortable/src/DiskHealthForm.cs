@@ -67,6 +67,8 @@ public sealed class DiskHealthForm : Form
         _list.WrapContents = false;
         _list.AutoScroll = true;
         _list.BackColor = AppTheme.WindowBackground;
+        _list.Padding = new Padding(0);
+        _list.SizeChanged += (_, _) => ResizeCards();
         AppTheme.ApplyDarkScrollBars(_list);
         root.Controls.Add(_list, 0, 2);
 
@@ -110,10 +112,10 @@ public sealed class DiskHealthForm : Form
     {
         var card = new Panel
         {
-            Width = Math.Max(640, _list.ClientSize.Width - 28),
+            Width = GetCardWidth(),
             Height = disk.BusType is "SATA" or "ATA" ? 292 : 220,
             BackColor = AppTheme.Surface,
-            Margin = new Padding(0, 0, 0, 12),
+            Margin = new Padding(6, 0, 6, 12),
             Padding = new Padding(14)
         };
 
@@ -200,8 +202,9 @@ public sealed class DiskHealthForm : Form
     {
         var panel = new Panel
         {
-            Width = 700,
+            Width = GetCardWidth(),
             Height = 104,
+            Margin = new Padding(6, 0, 6, 12),
             BackColor = AppTheme.Surface,
             Padding = new Padding(14)
         };
@@ -220,6 +223,21 @@ public sealed class DiskHealthForm : Form
             ForeColor = AppTheme.SecondaryText
         });
         return panel;
+    }
+
+    private int GetCardWidth()
+    {
+        int available = _list.ClientSize.Width;
+        if (_list.VerticalScroll.Visible)
+            available -= SystemInformation.VerticalScrollBarWidth;
+        return Math.Max(1, available - 12);
+    }
+
+    private void ResizeCards()
+    {
+        int width = GetCardWidth();
+        foreach (Control control in _list.Controls)
+            control.Width = width;
     }
 
     private static string Format(int? value, string suffix = "") =>
