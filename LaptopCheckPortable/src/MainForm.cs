@@ -557,7 +557,7 @@ public sealed class MainForm : Form
     {
         var button = new Button
         {
-            Size = new Size(230, 56),
+            Size = new Size(230, 60),
             Anchor = AnchorStyles.None,
             Margin = new Padding(2),
             TabStop = false
