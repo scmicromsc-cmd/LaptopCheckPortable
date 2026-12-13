@@ -4,18 +4,18 @@ namespace LaptopCheck;
 
 public sealed class DiskHealthForm : Form
 {
-    private readonly FlowLayoutPanel _list = new();
     private readonly Label _summary = new();
+    private readonly TabControl _tabs = new();
     private readonly DiskHealthService _service = new();
     private readonly Func<IReadOnlyList<TemperatureService.TemperatureReading>> _temperatureReadings;
 
     public DiskHealthForm(Func<IReadOnlyList<TemperatureService.TemperatureReading>> temperatureReadings)
     {
         _temperatureReadings = temperatureReadings;
-        Text = "SMART накопителей";
+        Text = "Состояние накопителей";
         StartPosition = FormStartPosition.CenterParent;
-        MinimumSize = new Size(860, 380);
-        Size = new Size(1000, 430);
+        MinimumSize = new Size(900, 520);
+        Size = new Size(1080, 590);
         BackColor = AppTheme.WindowBackground;
         ForeColor = AppTheme.PrimaryText;
         Font = new Font("Segoe UI", 9.5f);
@@ -62,23 +62,19 @@ public sealed class DiskHealthForm : Form
         _summary.TextAlign = ContentAlignment.MiddleLeft;
         root.Controls.Add(_summary, 0, 1);
 
-        _list.Dock = DockStyle.Fill;
-        _list.FlowDirection = FlowDirection.TopDown;
-        _list.WrapContents = false;
-        _list.AutoScroll = true;
-        _list.BackColor = AppTheme.WindowBackground;
-        _list.Padding = new Padding(0);
-        _list.SizeChanged += (_, _) => ResizeCards();
-        AppTheme.ApplyDarkScrollBars(_list);
-        root.Controls.Add(_list, 0, 2);
+        _tabs.Dock = DockStyle.Fill;
+        _tabs.Padding = new Point(12, 5);
+        _tabs.Font = new Font("Segoe UI Semibold", 9);
+        _tabs.BackColor = AppTheme.WindowBackground;
+        root.Controls.Add(_tabs, 0, 2);
 
         Shown += (_, _) => LoadDisks();
     }
 
     private void LoadDisks()
     {
-        _list.SuspendLayout();
-        _list.Controls.Clear();
+        _tabs.SuspendLayout();
+        _tabs.TabPages.Clear();
         _summary.Text = "Получение данных накопителей…";
 
         try
@@ -91,49 +87,56 @@ public sealed class DiskHealthForm : Form
             }
 
             _summary.Text = $"Найдено накопителей: {disks.Count}. Данные только считываются; тест записи не выполняется.";
+            int ssd = 0, hdd = 0, other = 0;
             foreach (var disk in disks)
-                _list.Controls.Add(CreateDiskCard(disk));
+            {
+                string prefix = disk.MediaType switch
+                {
+                    "SSD" => $"SSD {++ssd}",
+                    "HDD" => $"HDD {++hdd}",
+                    _ => $"Накопитель {++other}"
+                };
+                var page = new TabPage(prefix)
+                {
+                    BackColor = AppTheme.WindowBackground,
+                    ForeColor = AppTheme.PrimaryText,
+                    Padding = new Padding(8),
+                    ToolTipText = disk.Name
+                };
+                page.Controls.Add(CreateDiskView(disk));
+                _tabs.TabPages.Add(page);
+            }
         }
         catch (Exception ex)
         {
             _summary.Text = "Не удалось получить сведения о накопителях.";
-            _list.Controls.Add(CreateMessageCard(
+            var page = new TabPage("Ошибка") { BackColor = AppTheme.WindowBackground };
+            page.Controls.Add(CreateMessageCard(
                 "Проверка SMART недоступна",
-                "Windows не предоставила данные подсистемы хранения.\r\n" +
-                "Причина: " + ex.Message));
+                "Windows не предоставила данные подсистемы хранения.\r\nПричина: " + ex.Message));
+            _tabs.TabPages.Add(page);
         }
         finally
         {
-            _list.ResumeLayout();
+            _tabs.ResumeLayout();
         }
     }
 
-    private Control CreateDiskCard(DiskHealthInfo disk)
+    private Control CreateDiskView(DiskHealthInfo disk)
     {
-        var card = new Panel
+        var surface = new Panel
         {
-            Width = GetCardWidth(),
-            Height = disk.BusType is "SATA" or "ATA" ? (disk.MediaType == "SSD" ? 390 : 360) : (disk.MediaType == "SSD" ? 300 : 280),
+            Dock = DockStyle.Fill,
             BackColor = AppTheme.Surface,
-            Margin = new Padding(6, 0, 6, 12),
             Padding = new Padding(14)
         };
 
-        var name = new Label
-        {
-            Text = disk.Name,
-            Location = new Point(14, 12),
-            Size = new Size(card.Width - 220, 28),
-            Font = new Font("Segoe UI Semibold", 11),
-            ForeColor = AppTheme.PrimaryText,
-            AutoEllipsis = true
-        };
         int? healthPercent = disk.Wear.HasValue
             ? Math.Clamp(100 - disk.Wear.Value, 0, 100)
             : null;
         string healthText = healthPercent.HasValue
             ? $"Здоровье: {healthPercent.Value}%"
-            : "Здоровье: " + disk.Health;
+            : "Состояние: " + disk.Health;
         Color healthColor = healthPercent.HasValue
             ? healthPercent.Value >= 80 ? Color.FromArgb(74, 190, 130)
                 : healthPercent.Value >= 50 ? Color.FromArgb(235, 174, 75)
@@ -145,96 +148,117 @@ public sealed class DiskHealthForm : Form
                 "Предупреждение" => Color.FromArgb(235, 174, 75),
                 _ => AppTheme.SecondaryText
             };
+
+        var name = new Label
+        {
+            Text = disk.Name,
+            Location = new Point(14, 10),
+            Size = new Size(620, 30),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            Font = new Font("Segoe UI Semibold", 12),
+            ForeColor = AppTheme.PrimaryText,
+            AutoEllipsis = true
+        };
         var health = new Label
         {
             Text = healthText,
-            Location = new Point(card.Width - 202, 12),
-            Size = new Size(184, 28),
+            Location = new Point(Math.Max(640, surface.ClientSize.Width - 220), 10),
+            Size = new Size(194, 30),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
             TextAlign = ContentAlignment.MiddleRight,
-            Font = new Font("Segoe UI Semibold", 9),
+            Font = new Font("Segoe UI Semibold", 10),
             ForeColor = healthColor
         };
-        card.Controls.Add(name);
-        card.Controls.Add(health);
+        surface.Controls.Add(name);
+        surface.Controls.Add(health);
 
-        AddRow(card, 48, "Модель", disk.Model, "Тип", disk.MediaType);
-        AddRow(card, 78, "Объём", disk.Capacity, "Подключение", disk.BusType);
-        AddRow(card, 108, "Температура", Format(disk.Temperature, " °C"),
-            "Макс. рабочая", Format(disk.TemperatureMax, " °C"));
-        AddRow(card, 138, "Износ ресурса", Format(disk.Wear, "%"),
-            "Время работы", FormatDuration(disk.PowerOnHours));
+        int y = 52;
+        AddRow(surface, y, "Тип", disk.MediaType, "Интерфейс", disk.BusType); y += 31;
+        AddRow(surface, y, "Объём", disk.Capacity, "Модель", disk.Model); y += 31;
+        AddRow(surface, y, "Температура", Format(disk.Temperature, " °C"),
+            "Макс. рабочая", Format(disk.TemperatureMax, " °C")); y += 31;
+        AddRow(surface, y, "Время работы", FormatDuration(disk.PowerOnHours),
+            "Циклы питания", FormatSmartCount(disk.PowerCycles)); y += 31;
 
-        int noteY = 174;
         if (disk.BusType is "SATA" or "ATA")
         {
-            AddRow(card, 168, "Bad Blocks", GetBadBlocksStatus(disk),
-                "Reallocated", FormatSmartCount(disk.ReallocatedSectors));
-            AddRow(card, 198, "Pending", FormatSmartCount(disk.PendingSectors),
-                "Uncorrectable", FormatSmartCount(disk.UncorrectableSectors));
-            AddRow(card, 228, "UDMA CRC", FormatSmartCount(disk.UdmaCrcErrors), "", "");
-            noteY = 258;
-            if (disk.MediaType == "SSD")
-            {
-                AddRow(card, 258, "Циклы питания", FormatSmartCount(disk.PowerCycles), "", "");
-                noteY = 288;
-            }
+            AddRow(surface, y, "Переназначенные", FormatSmartCount(disk.ReallocatedSectors),
+                "Ожидающие", FormatSmartCount(disk.PendingSectors)); y += 31;
+            AddRow(surface, y, "Неисправимые", FormatSmartCount(disk.UncorrectableSectors),
+                "Ошибки интерфейса", FormatSmartCount(disk.UdmaCrcErrors)); y += 31;
         }
         else if (disk.MediaType == "SSD")
         {
-            AddRow(card, 168, "Циклы питания", FormatSmartCount(disk.PowerCycles), "", "");
-            noteY = 198;
+            AddRow(surface, y, "Износ ресурса", Format(disk.Wear, "%"),
+                "Остаток ресурса", disk.Wear.HasValue ? $"{Math.Clamp(100 - disk.Wear.Value, 0, 100)}%" : "Нет данных"); y += 31;
+        }
+        else
+        {
+            AddRow(surface, y, "Износ ресурса", Format(disk.Wear, "%"),
+                "Состояние", disk.Health); y += 31;
         }
 
+        var separator = new Panel
+        {
+            BackColor = AppTheme.ButtonBorder,
+            Location = new Point(14, y + 3),
+            Size = new Size(300, 1),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+        };
+        surface.Controls.Add(separator);
         var note = new Label
         {
             Text = disk.Details,
-            Location = new Point(14, noteY),
-            Size = new Size(card.Width - 28, 68),
-            MaximumSize = new Size(card.Width - 28, 68),
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-            AutoEllipsis = false,
+            Location = new Point(14, y + 12),
+            Size = new Size(700, Math.Max(44, surface.ClientSize.Height - y - 24)),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
             ForeColor = AppTheme.SecondaryText,
-            Font = new Font("Segoe UI", 8.5f)
+            Font = new Font("Segoe UI", 8.5f),
+            AutoEllipsis = false
         };
-        card.Controls.Add(note);
-        return card;
+        surface.Controls.Add(note);
+
+        surface.Resize += (_, _) =>
+        {
+            name.Width = Math.Max(220, surface.ClientSize.Width - 250);
+            health.Left = Math.Max(220, surface.ClientSize.Width - 214);
+            separator.Width = Math.Max(100, surface.ClientSize.Width - 28);
+            note.Width = Math.Max(100, surface.ClientSize.Width - 28);
+            note.Height = Math.Max(36, surface.ClientSize.Height - y - 24);
+        };
+        return surface;
     }
 
-    private static void AddRow(Panel card, int y, string leftName, string leftValue,
+    private static void AddRow(Panel surface, int y, string leftName, string leftValue,
         string rightName, string rightValue)
     {
-        int innerWidth = Math.Max(300, card.ClientSize.Width - 28);
-        int gap = 22;
-        int columnWidth = (innerWidth - gap) / 2;
-        int labelWidth = Math.Min(112, columnWidth / 3);
-        int leftValueX = 14 + labelWidth + 4;
-        int rightX = 14 + columnWidth + gap;
-        int rightValueX = rightX + labelWidth + 4;
-        AddText(card, leftName, 14, y, labelWidth, true);
-        AddText(card, leftValue, leftValueX, y, Math.Max(80, columnWidth - labelWidth - 4), false);
-        AddText(card, rightName, rightX, y, labelWidth, true);
-        AddText(card, rightValue, rightValueX, y, Math.Max(80, columnWidth - labelWidth - 4), false);
+        int innerWidth = Math.Max(400, surface.ClientSize.Width - 28);
+        int half = (innerWidth - 24) / 2;
+        int labelWidth = Math.Min(150, Math.Max(112, half / 3));
+        int rightX = 14 + half + 24;
+        AddText(surface, leftName, 14, y, labelWidth, true);
+        AddText(surface, leftValue, 14 + labelWidth + 6, y, Math.Max(80, half - labelWidth - 6), false);
+        AddText(surface, rightName, rightX, y, labelWidth, true);
+        AddText(surface, rightValue, rightX + labelWidth + 6, y, Math.Max(80, half - labelWidth - 6), false);
     }
 
-    private static void AddText(Panel card, string text, int x, int y, int width, bool secondary)
+    private static void AddText(Panel surface, string text, int x, int y, int width, bool secondary)
     {
-        card.Controls.Add(new Label
+        surface.Controls.Add(new Label
         {
             Text = text,
             Location = new Point(x, y),
-            Size = new Size(width, 22),
+            Size = new Size(width, 23),
             ForeColor = secondary ? AppTheme.SecondaryText : AppTheme.PrimaryText,
             AutoEllipsis = true
         });
     }
 
-    private Control CreateMessageCard(string titleText, string messageText)
+    private static Control CreateMessageCard(string titleText, string messageText)
     {
         var panel = new Panel
         {
-            Width = GetCardWidth(),
-            Height = 104,
-            Margin = new Padding(6, 0, 6, 12),
+            Dock = DockStyle.Fill,
             BackColor = AppTheme.Surface,
             Padding = new Padding(14)
         };
@@ -242,7 +266,7 @@ public sealed class DiskHealthForm : Form
         {
             Text = titleText,
             Dock = DockStyle.Top,
-            Height = 26,
+            Height = 28,
             ForeColor = AppTheme.PrimaryText,
             Font = new Font("Segoe UI Semibold", 10)
         });
@@ -255,42 +279,11 @@ public sealed class DiskHealthForm : Form
         return panel;
     }
 
-    private int GetCardWidth()
-    {
-        int available = _list.ClientSize.Width;
-        if (_list.VerticalScroll.Visible)
-            available -= SystemInformation.VerticalScrollBarWidth;
-        return Math.Max(1, available - 12);
-    }
-
-    private void ResizeCards()
-    {
-        int width = GetCardWidth();
-        foreach (Control control in _list.Controls)
-            control.Width = width;
-    }
-
     private static string Format(int? value, string suffix = "") =>
         value.HasValue ? value.Value.ToString() + suffix : "Нет данных";
 
     private static string FormatSmartCount(ulong? value) =>
         value.HasValue ? value.Value.ToString("N0") : "Нет данных";
-
-    private static string GetBadBlocksStatus(DiskHealthInfo disk)
-    {
-        ulong?[] values =
-        {
-            disk.ReallocatedSectors,
-            disk.PendingSectors,
-            disk.UncorrectableSectors
-        };
-
-        if (values.Any(x => x.HasValue && x.Value > 0))
-            return "Обнаружены";
-        if (values.All(x => x.HasValue))
-            return "Не обнаружены";
-        return "Нет данных";
-    }
 
     private static string FormatDuration(ulong? hours)
     {
