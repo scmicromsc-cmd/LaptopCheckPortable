@@ -8,16 +8,14 @@ public sealed class BatteryTestForm : Form
     private static readonly Color Panel = AppTheme.Surface;
     private static readonly Color TextColor = AppTheme.PrimaryText;
     private static readonly Color Muted = AppTheme.SecondaryText;
-    private readonly SystemInfoService _system = new();
-    private readonly Label _battery = new();
-    private readonly Label _wear = new();
-    private readonly Label _note = new();
+    private readonly BatteryInfoService _batteryService = new();
+    private readonly TableLayoutPanel _rows = new();
 
     public BatteryTestForm()
     {
         Text = "сц micro — проверка аккумулятора";
-        Size = new Size(600, 360);
-        MinimumSize = new Size(520, 300);
+        Size = new Size(620, 620);
+        MinimumSize = new Size(540, 480);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
         ForeColor = TextColor;
@@ -34,55 +32,50 @@ public sealed class BatteryTestForm : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(14),
             ColumnCount = 1,
-            RowCount = 5,
+            RowCount = 3,
             BackColor = Back
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         Controls.Add(root);
 
         root.Controls.Add(new Label
         {
-            Text = "Состояние аккумулятора",
+            Text = "Информация об аккумуляторе",
             Dock = DockStyle.Fill,
             Font = new Font("Segoe UI Semibold", 15),
             ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
 
-        StyleValue(_battery);
-        StyleValue(_wear);
-        root.Controls.Add(_battery, 0, 1);
-        root.Controls.Add(_wear, 0, 2);
-
-        _note.Text = "Показатели считываются из интерфейсов Windows. Некоторые производители не предоставляют скорость или ёмкость батареи.";
-        _note.Dock = DockStyle.Fill;
-        _note.ForeColor = Muted;
-        root.Controls.Add(_note, 0, 3);
+        var scroll = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            BackColor = Back,
+            Padding = new Padding(0, 2, 4, 2)
+        };
+        _rows.Dock = DockStyle.Top;
+        _rows.AutoSize = true;
+        _rows.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _rows.ColumnCount = 2;
+        _rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
+        _rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
+        _rows.BackColor = Back;
+        scroll.Controls.Add(_rows);
+        root.Controls.Add(scroll, 0, 1);
 
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Back };
         var refresh = MakeButton("Обновить");
         refresh.Click += (_, _) => RefreshData();
         footer.Controls.Add(refresh);
-        root.Controls.Add(footer, 0, 4);
-    }
-
-    private static void StyleValue(Label label)
-    {
-        label.Dock = DockStyle.Fill;
-        label.BackColor = Panel;
-        label.ForeColor = TextColor;
-        label.Font = new Font("Segoe UI Semibold", 10.5f);
-        label.TextAlign = ContentAlignment.MiddleLeft;
-        label.Padding = new Padding(12, 0, 8, 0);
+        root.Controls.Add(footer, 0, 2);
     }
 
     private static Button MakeButton(string caption)
     {
-        var b = new Button
+        var button = new Button
         {
             Text = caption,
             AutoSize = true,
@@ -93,29 +86,86 @@ public sealed class BatteryTestForm : Form
             BackColor = Panel,
             ForeColor = TextColor,
             Cursor = Cursors.Hand,
-            Margin = new Padding(0, 5, 10, 0)
+            Margin = new Padding(0, 5, 10, 0),
+            Padding = new Padding(12, 1, 12, 1)
         };
-        AppTheme.StyleButton(b);
-        b.AutoSize = true;
-        b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        b.MinimumSize = new Size(0, 36);
-        b.Padding = new Padding(12, 1, 12, 1);
-        return b;
+        AppTheme.StyleButton(button);
+        button.AutoSize = true;
+        button.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        button.MinimumSize = new Size(0, 36);
+        return button;
+    }
+
+    private void AddRow(string caption, string value, bool emphasize = false)
+    {
+        var row = _rows.RowCount++;
+        _rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+
+        var name = new Label
+        {
+            Text = caption,
+            Dock = DockStyle.Fill,
+            ForeColor = Muted,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Padding = new Padding(10, 0, 4, 0),
+            BackColor = Panel
+        };
+        var data = new Label
+        {
+            Text = value,
+            Dock = DockStyle.Fill,
+            ForeColor = emphasize ? Color.FromArgb(105, 190, 135) : TextColor,
+            Font = new Font("Segoe UI Semibold", 9.5f),
+            TextAlign = ContentAlignment.MiddleRight,
+            Padding = new Padding(4, 0, 10, 0),
+            BackColor = Panel,
+            AutoEllipsis = true
+        };
+
+        _rows.Controls.Add(name, 0, row);
+        _rows.Controls.Add(data, 1, row);
     }
 
     private void RefreshData()
     {
+        _rows.SuspendLayout();
+        _rows.Controls.Clear();
+        _rows.RowStyles.Clear();
+        _rows.RowCount = 0;
+
         try
         {
-            var snapshot = _system.Read();
-            _battery.Text = "Аккумулятор: " + snapshot.Battery;
-            _wear.Text = "Состояние / износ: " + snapshot.BatteryWear;
+            var info = _batteryService.Read();
+
+            AddRow("Текущий источник питания", info.PowerSource);
+            AddRow("Состояние батареи", info.State);
+            AddRow("Уровень заряда", info.ChargePercent);
+            AddRow("Полное время работы", info.FullRuntime);
+            AddRow("Оставшееся время работы", info.RemainingRuntime);
+
+            if (!string.IsNullOrWhiteSpace(info.DeviceName))
+                AddRow("Имя устройства", info.DeviceName);
+            if (!string.IsNullOrWhiteSpace(info.Manufacturer))
+                AddRow("Производитель", info.Manufacturer);
+
+            AddRow("Тип батареи", info.Chemistry);
+            AddRow("Паспортная ёмкость", info.DesignCapacity);
+            AddRow("Ёмкость при полной зарядке", info.FullChargeCapacity);
+            AddRow("Текущая ёмкость", info.CurrentCapacity);
+            AddRow("Напряжение батареи", info.Voltage);
+            AddRow("Степень износа", info.Wear, info.Wear != "Нет данных");
+            if (!string.IsNullOrWhiteSpace(info.CycleCount))
+                AddRow("Циклы зарядки", info.CycleCount);
+            AddRow("Состояние", info.Health, info.Health == "Отличное" || info.Health == "Хорошее");
         }
-        catch (Exception ex)
+        catch
         {
-            _battery.Text = "Не удалось получить данные аккумулятора.";
-            _wear.Text = ex.Message;
+            AddRow("Состояние", "Не удалось получить данные");
+            AddRow("Подробности", "Интерфейс батареи недоступен");
+        }
+        finally
+        {
+            _rows.ResumeLayout();
         }
     }
-
 }
