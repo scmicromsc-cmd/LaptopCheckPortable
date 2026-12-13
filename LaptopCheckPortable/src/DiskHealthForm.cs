@@ -186,20 +186,21 @@ public sealed class DiskHealthForm : Form
         surface.Controls.Add(name);
         surface.Controls.Add(health);
 
+        var rowLabels = new List<(Label[] Labels, int Y)>();
         int y = 52;
-        AddRow(surface, y, "Тип", disk.MediaType, "Интерфейс", disk.BusType); y += 31;
-        AddRow(surface, y, "Объём", disk.Capacity, "Модель", disk.Model); y += 31;
-        AddRow(surface, y, "Температура", Format(disk.Temperature, " °C"),
-            "Макс. рабочая", Format(disk.TemperatureMax, " °C")); y += 31;
-        AddRow(surface, y, "Время работы", FormatDuration(disk.PowerOnHours),
-            "Циклы питания", FormatSmartCount(disk.PowerCycles)); y += 31;
+        rowLabels.Add((AddRow(surface, y, "Тип", disk.MediaType, "Интерфейс", disk.BusType), y)); y += 31;
+        rowLabels.Add((AddRow(surface, y, "Объём", disk.Capacity, "Модель", disk.Model), y)); y += 31;
+        rowLabels.Add((AddRow(surface, y, "Температура", Format(disk.Temperature, " °C"),
+            "Макс. рабочая", Format(disk.TemperatureMax, " °C")), y)); y += 31;
+        rowLabels.Add((AddRow(surface, y, "Время работы", FormatDuration(disk.PowerOnHours),
+            "Циклы питания", FormatSmartCount(disk.PowerCycles)), y)); y += 31;
 
         if (disk.BusType is "SATA" or "ATA")
         {
-            AddRow(surface, y, "Переназначенные", FormatSmartCount(disk.ReallocatedSectors),
-                "Ожидающие", FormatSmartCount(disk.PendingSectors)); y += 31;
-            AddRow(surface, y, "Неисправимые", FormatSmartCount(disk.UncorrectableSectors),
-                "Ошибки интерфейса", FormatSmartCount(disk.UdmaCrcErrors)); y += 31;
+            rowLabels.Add((AddRow(surface, y, "Переназначенные", FormatSmartCount(disk.ReallocatedSectors),
+                "Ожидающие", FormatSmartCount(disk.PendingSectors)), y)); y += 31;
+            rowLabels.Add((AddRow(surface, y, "Неисправимые", FormatSmartCount(disk.UncorrectableSectors),
+                "Ошибки интерфейса", FormatSmartCount(disk.UdmaCrcErrors)), y)); y += 31;
         }
         else if (disk.MediaType == "SSD")
         {
@@ -208,8 +209,8 @@ public sealed class DiskHealthForm : Form
         }
         else
         {
-            AddRow(surface, y, "Износ ресурса", Format(disk.Wear, "%"),
-                "Состояние", disk.Health); y += 31;
+            rowLabels.Add((AddRow(surface, y, "Износ ресурса", Format(disk.Wear, "%"),
+                "Состояние", disk.Health), y)); y += 31;
         }
 
         var separator = new Panel
@@ -232,40 +233,57 @@ public sealed class DiskHealthForm : Form
         };
         surface.Controls.Add(note);
 
-        surface.Resize += (_, _) =>
+        void LayoutContent()
         {
             name.Width = Math.Max(220, surface.ClientSize.Width - 250);
             health.Left = Math.Max(220, surface.ClientSize.Width - 214);
             separator.Width = Math.Max(100, surface.ClientSize.Width - 28);
             note.Width = Math.Max(100, surface.ClientSize.Width - 28);
             note.Height = Math.Max(36, surface.ClientSize.Height - y - 24);
-        };
+            foreach (var row in rowLabels)
+                LayoutRow(surface, row.Labels, row.Y);
+        }
+        surface.Resize += (_, _) => LayoutContent();
+        LayoutContent();
         return surface;
     }
 
-    private static void AddRow(Panel surface, int y, string leftName, string leftValue,
+    private static Label[] AddRow(Panel surface, int y, string leftName, string leftValue,
         string rightName, string rightValue)
+    {
+        var labels = new[]
+        {
+            AddText(surface, leftName, true),
+            AddText(surface, leftValue, false),
+            AddText(surface, rightName, true),
+            AddText(surface, rightValue, false)
+        };
+        LayoutRow(surface, labels, y);
+        return labels;
+    }
+
+    private static void LayoutRow(Panel surface, Label[] labels, int y)
     {
         int innerWidth = Math.Max(400, surface.ClientSize.Width - 28);
         int half = (innerWidth - 24) / 2;
         int labelWidth = Math.Min(150, Math.Max(112, half / 3));
         int rightX = 14 + half + 24;
-        AddText(surface, leftName, 14, y, labelWidth, true);
-        AddText(surface, leftValue, 14 + labelWidth + 6, y, Math.Max(80, half - labelWidth - 6), false);
-        AddText(surface, rightName, rightX, y, labelWidth, true);
-        AddText(surface, rightValue, rightX + labelWidth + 6, y, Math.Max(80, half - labelWidth - 6), false);
+        labels[0].SetBounds(14, y, labelWidth, 23);
+        labels[1].SetBounds(14 + labelWidth + 6, y, Math.Max(80, half - labelWidth - 6), 23);
+        labels[2].SetBounds(rightX, y, labelWidth, 23);
+        labels[3].SetBounds(rightX + labelWidth + 6, y, Math.Max(80, half - labelWidth - 6), 23);
     }
 
-    private static void AddText(Panel surface, string text, int x, int y, int width, bool secondary)
+    private static Label AddText(Panel surface, string text, bool secondary)
     {
-        surface.Controls.Add(new Label
+        var label = new Label
         {
             Text = text,
-            Location = new Point(x, y),
-            Size = new Size(width, 23),
             ForeColor = secondary ? AppTheme.SecondaryText : AppTheme.PrimaryText,
             AutoEllipsis = true
-        });
+        };
+        surface.Controls.Add(label);
+        return label;
     }
 
     private static Control CreateMessageCard(string titleText, string messageText)
