@@ -61,7 +61,7 @@ public sealed class CameraTestForm : Form
 
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Back };
         _refresh.Text = "Обновить";
-        _refresh.Size = new Size(112, 34);
+        _refresh.Size = new System.Drawing.Size(112, 34);
         _refresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         AppTheme.StyleButton(_refresh);
         _refresh.Click += async (_, _) => await DetectCamerasAsync();
@@ -71,13 +71,13 @@ public sealed class CameraTestForm : Form
             int textWidth = Math.Max(100, header.ClientSize.Width - 130);
             foreach (Control control in header.Controls)
                 if (control is Label label) label.Width = textWidth;
-            _refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - _refresh.Width), 8);
+            _refresh.Location = new System.Drawing.Point(Math.Max(0, header.ClientSize.Width - _refresh.Width), 8);
         };
         header.Controls.Add(new Label
         {
             Text = "Проверка веб-камеры",
             Location = Point.Empty,
-            Size = new Size(Math.Max(100, header.ClientSize.Width - 130), 30),
+            Size = new System.Drawing.Size(Math.Max(100, header.ClientSize.Width - 130), 30),
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             Font = new Font("Segoe UI Semibold", 15),
             ForeColor = TextColor
@@ -85,12 +85,12 @@ public sealed class CameraTestForm : Form
         header.Controls.Add(new Label
         {
             Text = "Проверка видеопотока, разрешения и частоты кадров",
-            Location = new Point(0, 31),
-            Size = new Size(Math.Max(100, header.ClientSize.Width - 130), 23),
+            Location = new System.Drawing.Point(0, 31),
+            Size = new System.Drawing.Size(Math.Max(100, header.ClientSize.Width - 130), 23),
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             ForeColor = Muted
         });
-        _refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - _refresh.Width), 8);
+        _refresh.Location = new System.Drawing.Point(Math.Max(0, header.ClientSize.Width - _refresh.Width), 8);
         root.Controls.Add(header, 0, 0);
 
         var content = new TableLayoutPanel
