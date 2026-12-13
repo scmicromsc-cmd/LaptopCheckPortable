@@ -11,12 +11,10 @@
     <Version Condition="'$(BuildNumber)' != ''">$(BuildNumber).0.0</Version>
     <RootNamespace>LaptopCheck</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- LHM prerelease asks for 11.x packages. Pin their .NET 8-specific assets for this compatibility experiment. -->
-    <NoWarn>$(NoWarn);NU1605</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.7-pre794" />
-    <PackageReference Include="System.Management" Version="10.0.14" />
+    <PackageReference Include="System.Management" Version="11.0.0" />
     <PackageReference Include="System.IO.Ports" Version="10.0.14" />
     <PackageReference Include="System.Threading.AccessControl" Version="10.0.14" />
     <PackageReference Include="NAudio" Version="2.2.1" />
