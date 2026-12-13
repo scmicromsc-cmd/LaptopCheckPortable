@@ -10,7 +10,8 @@ public sealed class FanTestForm : Form
     private static readonly Color Muted = AppTheme.SecondaryText;
 
     private readonly TemperatureService _service;
-    private readonly ComboBox _fans = new();
+    private readonly DarkPicker _fans = new();
+    private readonly List<TemperatureService.FanReading> _fanReadings = new();
     private readonly Label _rpm = new();
     private readonly Label _status = new();
     private readonly Button _fullSpeed = new();
@@ -40,7 +41,7 @@ public sealed class FanTestForm : Form
         _fans.SelectedIndexChanged += (_, _) =>
         {
             if (_updatingList) return;
-            string? selectedId = (_fans.SelectedItem as TemperatureService.FanReading)?.Id;
+            string? selectedId = SelectedFan?.Id;
             if (_manualFanId is not null && _manualFanId != selectedId)
                 RestoreFan(_manualFanId, "");
             UpdateSelectedFan();
@@ -93,9 +94,7 @@ public sealed class FanTestForm : Form
             ForeColor = TextColor, TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
 
-        AppTheme.StyleComboBox(_fans);
         _fans.Dock = DockStyle.Fill;
-        _fans.DisplayMember = "Name";
         root.Controls.Add(_fans, 0, 1);
 
         var rpmPanel = new Panel { Dock = DockStyle.Fill, BackColor = Panel, Padding = new Padding(14) };
@@ -145,21 +144,23 @@ public sealed class FanTestForm : Form
         {
             var readings = await Task.Run(() => _service.ReadFanSensors());
             if (IsDisposed || !IsHandleCreated) return;
-            string? selectedId = (_fans.SelectedItem as TemperatureService.FanReading)?.Id;
+            string? selectedId = SelectedFan?.Id;
             _updatingList = true;
             try
             {
-                _fans.BeginUpdate();
                 _fans.Items.Clear();
-                foreach (var fan in readings) _fans.Items.Add(fan);
+                _fanReadings.Clear();
+                foreach (var fan in readings)
+                {
+                    _fanReadings.Add(fan);
+                    _fans.Items.Add(fan.Name);
+                }
                 if (selectedId is not null)
                 {
-                    for (int i = 0; i < _fans.Items.Count; i++)
-                        if (_fans.Items[i] is TemperatureService.FanReading item && item.Id == selectedId)
-                        { _fans.SelectedIndex = i; break; }
+                    int index = _fanReadings.FindIndex(item => item.Id == selectedId);
+                    if (index >= 0) _fans.SelectedIndex = index;
                 }
                 if (_fans.SelectedIndex < 0 && _fans.Items.Count > 0) _fans.SelectedIndex = 0;
-                _fans.EndUpdate();
             }
             finally { _updatingList = false; }
 
@@ -188,9 +189,14 @@ public sealed class FanTestForm : Form
         }
     }
 
+    private TemperatureService.FanReading? SelectedFan =>
+        _fans.SelectedIndex >= 0 && _fans.SelectedIndex < _fanReadings.Count
+            ? _fanReadings[_fans.SelectedIndex]
+            : null;
+
     private void UpdateSelectedFan()
     {
-        if (_fans.SelectedItem is not TemperatureService.FanReading fan)
+        if (SelectedFan is not TemperatureService.FanReading fan)
         {
             _rpm.Text = "Нет выбранного вентилятора";
             _status.Text = "Выберите обнаруженный вентилятор.";
@@ -215,7 +221,7 @@ public sealed class FanTestForm : Form
 
     private void SetFullSpeed()
     {
-        if (_fans.SelectedItem is not TemperatureService.FanReading fan || !fan.CanControl) return;
+        if (SelectedFan is not TemperatureService.FanReading fan || !fan.CanControl) return;
         if (_manualFanId is not null && _manualFanId != fan.Id) RestoreFan(_manualFanId, "");
         _changedFans.Add(fan.Id);
         try
@@ -235,7 +241,7 @@ public sealed class FanTestForm : Form
 
     private void RestoreSelectedFan()
     {
-        if (_fans.SelectedItem is TemperatureService.FanReading fan)
+        if (SelectedFan is TemperatureService.FanReading fan)
             RestoreFan(fan.Id, "Автоматический режим восстановлен.");
         UpdateSelectedFan();
     }
