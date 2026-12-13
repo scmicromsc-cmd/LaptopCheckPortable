@@ -190,78 +190,87 @@ internal static class AppTheme
 
             switch (name)
             {
-                case "hard-drive":
-                    DrawRoundedOutline(graphics, pen, 3f, 4.5f, 18f, 15f, 2f);
-                    graphics.DrawLine(pen, 3.5f, 14f, 20.5f, 14f);
-                    graphics.DrawEllipse(pen, 7f, 16.5f, 1.8f, 1.8f);
-                    graphics.DrawEllipse(pen, 16f, 16.5f, 1.8f, 1.8f);
-                    break;
-
-                case "fan":
-                    graphics.DrawEllipse(pen, 9.2f, 9.2f, 5.6f, 5.6f);
-                    graphics.DrawArc(pen, 4f, 2.5f, 9f, 9f, 205f, 115f);
-                    graphics.DrawArc(pen, 11f, 3f, 9f, 9f, 325f, 115f);
-                    graphics.DrawArc(pen, 6f, 12f, 9f, 9f, 85f, 115f);
-                    graphics.DrawArc(pen, 10f, 11f, 9f, 9f, 205f, 115f);
-                    break;
                 case "keyboard":
-                    DrawRoundedOutline(graphics, pen, 2.5f, 5f, 19f, 14f, 2f);
-                    graphics.DrawLine(pen, 4.5f, 10f, 19.5f, 10f);
-                    graphics.DrawLine(pen, 4.5f, 14f, 19.5f, 14f);
-                    graphics.DrawLine(pen, 8f, 7.2f, 8f, 8.5f);
-                    graphics.DrawLine(pen, 12f, 7.2f, 12f, 8.5f);
-                    graphics.DrawLine(pen, 16f, 7.2f, 16f, 8.5f);
-                    graphics.DrawLine(pen, 9f, 17f, 15f, 17f);
+                    DrawRoundedOutline(graphics, pen, 2f, 4f, 20f, 16f, 2f);
+                    for (int row = 0; row < 3; row++)
+                    {
+                        for (int col = 0; col < 5; col++)
+                        {
+                            float x = 4f + col * 3.25f;
+                            float y = 6f + row * 3.1f;
+                            graphics.DrawRectangle(pen, x, y, 1.65f, 1.55f);
+                        }
+                    }
+                    graphics.DrawLine(pen, 7f, 17f, 17f, 17f);
                     break;
 
                 case "display":
-                    DrawRoundedOutline(graphics, pen, 3f, 3f, 18f, 14f, 2f);
+                    DrawRoundedOutline(graphics, pen, 2.5f, 3f, 19f, 14f, 1.8f);
                     graphics.DrawLine(pen, 12f, 17f, 12f, 20f);
                     graphics.DrawLine(pen, 8f, 21f, 16f, 21f);
                     break;
 
-                case "audio-lines":
-                    graphics.DrawLine(pen, 3f, 10f, 3f, 14f);
-                    graphics.DrawLine(pen, 7f, 6f, 7f, 18f);
-                    graphics.DrawLine(pen, 11f, 3f, 11f, 21f);
-                    graphics.DrawLine(pen, 15f, 8f, 15f, 16f);
-                    graphics.DrawLine(pen, 19f, 5f, 19f, 19f);
-                    graphics.DrawLine(pen, 23f, 10f, 23f, 14f);
+                case "camera":
+                    DrawRoundedOutline(graphics, pen, 2.5f, 7f, 19f, 13f, 2.2f);
+                    graphics.DrawLine(pen, 7f, 7f, 9f, 4.5f);
+                    graphics.DrawLine(pen, 9f, 4.5f, 15f, 4.5f);
+                    graphics.DrawLine(pen, 15f, 4.5f, 17f, 7f);
+                    graphics.DrawEllipse(pen, 8f, 9.5f, 8f, 8f);
+                    graphics.DrawEllipse(pen, 17.2f, 9f, 1.2f, 1.2f);
                     break;
 
+                case "battery":
+                    DrawRoundedOutline(graphics, pen, 2f, 6f, 18f, 12f, 2f);
+                    graphics.DrawLine(pen, 20.5f, 10f, 22f, 10f);
+                    graphics.DrawLine(pen, 22f, 10f, 22f, 14f);
+                    graphics.DrawLine(pen, 22f, 14f, 20.5f, 14f);
+                    for (int i = 0; i < 3; i++)
+                        graphics.DrawLine(pen, 6f + i * 4.2f, 8.5f, 6f + i * 4.2f, 15.5f);
+                    break;
+
+                case "hard-drive":
+                    DrawRoundedOutline(graphics, pen, 3f, 2.5f, 18f, 19f, 2f);
+                    graphics.DrawEllipse(pen, 6f, 5.5f, 12f, 12f);
+                    graphics.DrawEllipse(pen, 10.5f, 10f, 3f, 3f);
+                    graphics.DrawLine(pen, 12f, 11.5f, 7.5f, 17.5f);
+                    graphics.DrawLine(pen, 7.5f, 17.5f, 10f, 18.5f);
+                    graphics.DrawEllipse(pen, 4.5f, 4f, 1.2f, 1.2f);
+                    graphics.DrawEllipse(pen, 18.2f, 4f, 1.2f, 1.2f);
+                    break;
+
+                case "fan":
+                    DrawRoundedOutline(graphics, pen, 2.5f, 2.5f, 19f, 19f, 2f);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        GraphicsState bladeState = graphics.Save();
+                        graphics.TranslateTransform(12f, 12f);
+                        graphics.RotateTransform(i * 90f);
+                        using var blade = new GraphicsPath();
+                        blade.AddBezier(0f, -1.8f, -1f, -4f, -0.5f, -7.5f, 2.2f, -8.1f);
+                        blade.AddBezier(2.2f, -8.1f, 4.2f, -6.3f, 2.4f, -3.4f, 1.8f, -1f);
+                        blade.CloseFigure();
+                        graphics.DrawPath(pen, blade);
+                        graphics.Restore(bladeState);
+                    }
+                    graphics.DrawEllipse(pen, 9.5f, 9.5f, 5f, 5f);
+                    break;
+
+                case "audio-lines":
                 case "audio":
                 case "speaker":
                     using (var speaker = new GraphicsPath())
                     {
                         speaker.AddLines(new[]
                         {
-                            new PointF(3f, 9f), new PointF(7.2f, 9f),
-                            new PointF(12.5f, 5f), new PointF(12.5f, 19f),
-                            new PointF(7.2f, 15f), new PointF(3f, 15f)
+                            new PointF(2.5f, 9f), new PointF(7f, 9f),
+                            new PointF(12.5f, 4.8f), new PointF(12.5f, 19.2f),
+                            new PointF(7f, 15f), new PointF(2.5f, 15f)
                         });
                         speaker.CloseFigure();
                         graphics.DrawPath(pen, speaker);
                     }
                     graphics.DrawArc(pen, 9.5f, 6.5f, 9f, 11f, -58f, 116f);
-                    graphics.DrawArc(pen, 9.5f, 3.5f, 14f, 17f, -58f, 116f);
-                    break;
-
-                case "camera":
-                    DrawRoundedOutline(graphics, pen, 2.5f, 7f, 19f, 13f, 2.5f);
-                    graphics.DrawLine(pen, 7f, 7f, 9f, 4.5f);
-                    graphics.DrawLine(pen, 9f, 4.5f, 15f, 4.5f);
-                    graphics.DrawLine(pen, 15f, 4.5f, 17f, 7f);
-                    graphics.DrawEllipse(pen, 8.5f, 9.5f, 7f, 7f);
-                    break;
-
-                case "battery":
-                    DrawRoundedOutline(graphics, pen, 2.5f, 6f, 18f, 12f, 2f);
-                    graphics.DrawLine(pen, 21f, 10f, 22.5f, 10f);
-                    graphics.DrawLine(pen, 22.5f, 10f, 22.5f, 14f);
-                    graphics.DrawLine(pen, 22.5f, 14f, 21f, 14f);
-                    graphics.DrawLine(pen, 12.5f, 7.8f, 9.5f, 12.5f);
-                    graphics.DrawLine(pen, 9.5f, 12.5f, 13f, 12.5f);
-                    graphics.DrawLine(pen, 13f, 12.5f, 11f, 16.2f);
+                    graphics.DrawArc(pen, 9.5f, 3.2f, 14f, 17.6f, -58f, 116f);
                     break;
 
                 default:
