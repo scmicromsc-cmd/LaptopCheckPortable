@@ -14,6 +14,7 @@ on:
       - main
       - feature/diagnostics-audio-suite
       - feature/main-ui-layout-tools
+      - feature/hawk-portable-driver-test
     paths:
       - 'LaptopCheckPortable/src/**'
       - '.github/workflows/build.yml'
