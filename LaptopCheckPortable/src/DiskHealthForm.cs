@@ -66,6 +66,20 @@ public sealed class DiskHealthForm : Form
         _tabs.Padding = new Point(12, 5);
         _tabs.Font = new Font("Segoe UI Semibold", 9);
         _tabs.BackColor = AppTheme.WindowBackground;
+        _tabs.DrawMode = TabDrawMode.OwnerDrawFixed;
+        _tabs.SizeMode = TabSizeMode.Fixed;
+        _tabs.ItemSize = new Size(104, 30);
+        _tabs.DrawItem += (_, e) =>
+        {
+            bool selected = e.Index == _tabs.SelectedIndex;
+            using var background = new SolidBrush(selected ? AppTheme.Surface : AppTheme.WindowBackground);
+            using var border = new Pen(selected ? AppTheme.ButtonBorder : AppTheme.WindowBackground);
+            e.Graphics.FillRectangle(background, e.Bounds);
+            e.Graphics.DrawRectangle(border, e.Bounds.X, e.Bounds.Y, e.Bounds.Width - 1, e.Bounds.Height - 1);
+            TextRenderer.DrawText(e.Graphics, _tabs.TabPages[e.Index].Text, _tabs.Font,
+                e.Bounds, AppTheme.PrimaryText,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+        };
         root.Controls.Add(_tabs, 0, 2);
 
         Shown += (_, _) => LoadDisks();
