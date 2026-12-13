@@ -12,7 +12,8 @@ public sealed class TemperatureService : IDisposable
         IsGpuEnabled = true,
         IsStorageEnabled = true,
         IsBatteryEnabled = true,
-        IsMotherboardEnabled = true
+        IsMotherboardEnabled = true,
+        IsControllerEnabled = true
     };
 
     private bool _opened;
