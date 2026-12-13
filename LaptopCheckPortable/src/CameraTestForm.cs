@@ -76,7 +76,7 @@ public sealed class CameraTestForm : Form
         header.Controls.Add(new Label
         {
             Text = "Проверка веб-камеры",
-            Location = Point.Empty,
+            Location = System.Drawing.Point.Empty,
             Size = new System.Drawing.Size(Math.Max(100, header.ClientSize.Width - 130), 30),
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             Font = new Font("Segoe UI Semibold", 15),
