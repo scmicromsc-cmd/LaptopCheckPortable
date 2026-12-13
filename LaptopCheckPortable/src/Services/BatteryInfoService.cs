@@ -14,6 +14,7 @@ public sealed class BatteryInfoService
         using var fullData = ReadFirst(scope, "SELECT * FROM BatteryFullChargedCapacity");
         using var statusData = ReadFirst(scope, "SELECT * FROM BatteryStatus");
         using var cycleData = ReadFirst(scope, "SELECT * FROM BatteryCycleCount");
+        using var temperatureData = ReadFirst(scope, "SELECT * FROM BatteryTemperature");
         using var winBattery = ReadFirst(new ManagementScope(@"\\.\root\cimv2"),
             "SELECT * FROM Win32_Battery");
 
@@ -22,6 +23,7 @@ public sealed class BatteryInfoService
         var remaining = Number(statusData, "RemainingCapacity");
         var voltage = Number(statusData, "Voltage");
         var cycles = Number(cycleData, "CycleCount");
+        var chargeRate = Number(statusData, "ChargeRate");
         var dischargeRate = Number(statusData, "DischargeRate");
         var percent = Number(winBattery, "EstimatedChargeRemaining");
 
@@ -52,9 +54,18 @@ public sealed class BatteryInfoService
             ? (long)Math.Round(full * 60d / dischargeRate)
             : -1;
 
+        var fullChargeMinutes = charging && chargeRate > 0 && full > remaining && remaining >= 0
+            ? (long)Math.Round((full - remaining) * 60d / chargeRate)
+            : -1;
+
         var wear = design > 0 && full > 0
             ? Math.Clamp(100d - full * 100d / design, 0d, 100d)
             : (double?)null;
+
+        var batteryTemperature = Number(temperatureData, "Temperature");
+        var temperatureText = batteryTemperature > 0
+            ? $"{batteryTemperature / 10d - 273.15d:0.0} °C"
+            : "Нет данных";
 
         return new BatteryInfo(
             source,
@@ -71,7 +82,11 @@ public sealed class BatteryInfoService
             wear.HasValue ? $"{wear.Value:0.0}%" : "Нет данных",
             wear.HasValue ? HealthText(wear.Value) : "Нет данных",
             cycles > 0 ? $"{cycles:N0}" : null,
-            percent >= 0 ? $"{percent}%" : "Нет данных");
+            percent >= 0 ? $"{percent}%" : "Нет данных",
+            charging && chargeRate > 0 ? $"{chargeRate / 1000d:0.0} Вт" : "Нет данных",
+            discharging && dischargeRate > 0 ? $"{dischargeRate / 1000d:0.0} Вт" : "Нет данных",
+            TimeText(fullChargeMinutes),
+            temperatureText);
     }
 
     private static ManagementObject? ReadFirst(ManagementScope scope, string query)
@@ -198,4 +213,8 @@ public sealed record BatteryInfo(
     string Wear,
     string Health,
     string? CycleCount,
-    string ChargePercent);
+    string ChargePercent,
+    string ChargeRate,
+    string DischargeRate,
+    string TimeToFullCharge,
+    string Temperature);
