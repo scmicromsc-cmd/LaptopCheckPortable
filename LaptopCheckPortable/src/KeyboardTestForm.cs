@@ -70,7 +70,7 @@ public sealed class KeyboardTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(6, 8, 6, 8),
+            Padding = new Padding(8),
             ColumnCount = 1,
             RowCount = 3,
             BackColor = BackgroundColor
@@ -86,7 +86,7 @@ public sealed class KeyboardTestForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = ChassisColor,
-            Padding = new Padding(4, 8, 4, 8),
+            Padding = new Padding(8),
             AutoScroll = false
         };
         BuildKeyboard(keyboardHost);
