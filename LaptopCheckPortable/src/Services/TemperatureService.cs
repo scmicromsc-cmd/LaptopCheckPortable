@@ -1,4 +1,5 @@
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.KernelDriver;
 
 namespace LaptopCheck.Services;
 
@@ -80,6 +81,10 @@ public sealed class TemperatureService : IDisposable
     {
         try
         {
+            // Use the HAWK backend. The previous 0.9.4 package loaded vulnerable WinRing0.
+            // HAWK is embedded in the managed package and its temporary service/file are
+            // cleaned up by LibreHardwareMonitor when the computer session is closed.
+            HardwareDriver.Kind = HardwareDriverKind.Hawk;
             _computer.Open();
             _opened = true;
         }
