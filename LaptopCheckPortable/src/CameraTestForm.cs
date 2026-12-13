@@ -353,7 +353,6 @@ public sealed class CameraTestForm : Form
             _captureTask = Task.Run(() => CaptureLoop(capture, token));
 
             _stop.Enabled = true;
-            _snapshot.Enabled = true;
             _status.Text = "Камера подключена, ожидание первого кадра…";
         }
         catch (Exception ex)
