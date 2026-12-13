@@ -1,5 +1,4 @@
-
-name: Build LaptopCheck Portable # PR validation - compile fix verification
+name: Build LaptopCheck Portable
 
 on:
   workflow_dispatch:
@@ -15,6 +14,7 @@ on:
       - feature/diagnostics-audio-suite
       - feature/main-ui-layout-tools
       - feature/hawk-portable-driver-test
+      - feature/net8-hawk-compatibility
     paths:
       - 'LaptopCheckPortable/src/**'
       - '.github/workflows/build.yml'
@@ -37,10 +37,10 @@ jobs:
       - name: Get source code
         uses: actions/checkout@v4
 
-      - name: Install .NET 10
+      - name: Install .NET 8
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 8.0.x
 
       - name: Publish portable application
         run: >
