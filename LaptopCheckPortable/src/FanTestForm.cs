@@ -148,6 +148,7 @@ public sealed class FanTestForm : Form
             _updatingList = true;
             try
             {
+                _fans.SelectedIndex = -1;
                 _fans.Items.Clear();
                 _fanReadings.Clear();
                 foreach (var fan in readings)
