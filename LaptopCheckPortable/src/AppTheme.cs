@@ -148,8 +148,8 @@ internal static class AppTheme
             Size textSize = TextRenderer.MeasureText(
                 title, button.Font, Size.Empty,
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-            const int iconSize = 18;
-            const int spacing = 7;
+            const int iconSize = 22;
+            const int spacing = 8;
             int totalWidth = textSize.Width + spacing + iconSize;
             int startX = Math.Max(8, (button.ClientSize.Width - totalWidth) / 2);
             int textY = Math.Max(0, (button.ClientSize.Height - textSize.Height) / 2 - 1);
@@ -166,7 +166,7 @@ internal static class AppTheme
                 (button.ClientSize.Height - iconSize) / 2 - 1,
                 iconSize,
                 iconSize);
-            DrawIcon(g, iconName, iconBounds, Color.FromArgb(126, 183, 245));
+            DrawIcon(g, iconName, iconBounds, Color.FromArgb(160, 205, 255));
         };
     }
 
@@ -181,7 +181,7 @@ internal static class AppTheme
             graphics.TranslateTransform(bounds.X, bounds.Y);
             graphics.ScaleTransform(bounds.Width / 24f, bounds.Height / 24f);
 
-            using var pen = new Pen(color, 1.8f)
+            using var pen = new Pen(color, 2.2f)
             {
                 StartCap = LineCap.Round,
                 EndCap = LineCap.Round,
@@ -228,6 +228,13 @@ internal static class AppTheme
                         graphics.DrawLine(pen, 6f + i * 4.2f, 8.5f, 6f + i * 4.2f, 15.5f);
                     break;
 
+                case "smart":
+                    DrawRoundedOutline(graphics, pen, 2f, 5f, 20f, 14f, 2.2f);
+                    graphics.DrawLine(pen, 5f, 9f, 15f, 9f);
+                    graphics.DrawLine(pen, 5f, 13f, 12f, 13f);
+                    graphics.DrawEllipse(pen, 17f, 12f, 2.2f, 2.2f);
+                    graphics.DrawLine(pen, 6f, 19.5f, 18f, 19.5f);
+                    break;
                 case "hard-drive":
                     DrawRoundedOutline(graphics, pen, 3f, 2.5f, 18f, 19f, 2f);
                     graphics.DrawEllipse(pen, 6f, 5.5f, 12f, 12f);
