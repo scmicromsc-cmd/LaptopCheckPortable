@@ -28,10 +28,10 @@ public sealed class BatteryTestForm : Form
 
     private void BuildLayout()
     {
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 10, 14, 10), ColumnCount = 1, RowCount = 3, BackColor = Back };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(10, 8, 10, 8), ColumnCount = 1, RowCount = 3, BackColor = Back };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
         Controls.Add(root);
 
         root.Controls.Add(new Label { Text = "Информация об аккумуляторе", Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 15), ForeColor = TextColor, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
@@ -71,7 +71,7 @@ public sealed class BatteryTestForm : Form
         if (group == 0)
         {
             _rows.RowCount++;
-            _rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+            _rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         }
 
         var firstColumn = group * 2;
