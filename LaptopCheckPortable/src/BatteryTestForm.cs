@@ -171,14 +171,10 @@ public sealed class BatteryTestForm : Form
             AddMetric(_leftColumn, "Ёмкость полной зарядки", info.FullChargeCapacity);
             AddMetric(_leftColumn, "Текущая ёмкость", info.CurrentCapacity);
             AddMetric(_leftColumn, "Напряжение", info.Voltage);
-            if (!string.IsNullOrWhiteSpace(info.DeviceName))
-                AddMetric(_leftColumn, "Имя устройства", info.DeviceName);
-            if (!string.IsNullOrWhiteSpace(info.Manufacturer))
-                AddMetric(_leftColumn, "Производитель", info.Manufacturer);
             if (!string.IsNullOrWhiteSpace(info.CycleCount))
                 AddMetric(_leftColumn, "Циклы зарядки", info.CycleCount);
 
-            // Справа — время работы, заряд/разряд и техническое состояние.
+            // Справа — время работы, заряд/разряд, техническое состояние и паспортные сведения.
             AddMetric(_rightColumn, "Полное время работы", info.FullRuntime);
             AddMetric(_rightColumn, "Оставшееся время", info.RemainingRuntime);
             AddMetric(_rightColumn, "Скорость зарядки", info.ChargeRate);
@@ -188,6 +184,10 @@ public sealed class BatteryTestForm : Form
             AddMetric(_rightColumn, "Степень износа", info.Wear, info.Wear != "Нет данных");
             AddMetric(_rightColumn, "Состояние здоровья", info.Health,
                 info.Health == "Отличное" || info.Health == "Хорошее");
+            if (!string.IsNullOrWhiteSpace(info.DeviceName))
+                AddMetric(_rightColumn, "Имя устройства", info.DeviceName);
+            if (!string.IsNullOrWhiteSpace(info.Manufacturer))
+                AddMetric(_rightColumn, "Производитель", info.Manufacturer);
         }
         catch
         {
