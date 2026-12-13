@@ -161,7 +161,7 @@ public sealed class FanTestForm : Form
             if (readings.Count == 0)
             {
                 _rpm.Text = "Нет данных об оборотах";
-                _status.Text = "Датчики оборотов не обнаружены. Вентиляторы могут работать, но производитель не предоставляет их показания через доступный интерфейс.";
+                _status.Text = _service.FanDiagnosticSummary + " Вентиляторы могут работать, но производитель не предоставляет показания оборотов через доступный интерфейс.";
                 _fullSpeed.Enabled = false; _auto.Enabled = false;
                 return;
             }
