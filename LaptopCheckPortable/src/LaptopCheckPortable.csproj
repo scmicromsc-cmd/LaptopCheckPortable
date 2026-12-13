@@ -7,7 +7,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>LaptopCheck</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version Condition="'$(BuildNumber)' == ''">1.0.0</Version>
+    <Version Condition="'$(BuildNumber)' != ''">$(BuildNumber).0.0</Version>
     <RootNamespace>LaptopCheck</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
