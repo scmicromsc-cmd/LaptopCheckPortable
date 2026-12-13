@@ -26,6 +26,8 @@ internal static class AtaSmartReader
         if (physicalDriveNumber < 0 || physicalDriveNumber > byte.MaxValue || !OperatingSystem.IsWindows())
             return null;
 
+        // SMART_RCV_DRIVE_DATA requests FILE_READ_ACCESS | FILE_WRITE_ACCESS at the IOCTL level.
+        // The command below only reads SMART attributes; no disk sectors are written.
         using var handle = CreateFile(
             $@"\\.\PhysicalDrive{physicalDriveNumber}",
             GenericRead | GenericWrite,
