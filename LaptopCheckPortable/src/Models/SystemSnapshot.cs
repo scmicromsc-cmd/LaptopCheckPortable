@@ -5,6 +5,7 @@ public sealed record SystemSnapshot(
     string OperatingSystem,
     string Processor,
     string Memory,
+    string MemoryModules,
     string Graphics,
     string Drives,
     string Display,
