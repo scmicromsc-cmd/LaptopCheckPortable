@@ -41,14 +41,13 @@ public sealed class ScreenOverviewForm : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(22),
             ColumnCount = 1,
-            RowCount = 5,
+            RowCount = 4,
             BackColor = AppTheme.WindowBackground
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         Controls.Add(root);
 
         root.Controls.Add(new Label
@@ -137,10 +136,6 @@ public sealed class ScreenOverviewForm : Form
         testCard.Controls.Add(testLayout);
         root.Controls.Add(testCard, 0, 3);
 
-        var close = new Button { Text = "Закрыть", Dock = DockStyle.Right, Width = 112 };
-        AppTheme.StyleButton(close);
-        close.Click += (_, _) => Close();
-        root.Controls.Add(close, 0, 4);
     }
 
     private static Panel Metric(string caption, string value)
