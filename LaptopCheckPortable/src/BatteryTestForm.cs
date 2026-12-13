@@ -142,6 +142,10 @@ public sealed class BatteryTestForm : Form
             AddRow("Уровень заряда", info.ChargePercent);
             AddRow("Полное время работы", info.FullRuntime);
             AddRow("Оставшееся время работы", info.RemainingRuntime);
+            AddRow("Скорость зарядки", info.ChargeRate);
+            AddRow("Скорость разрядки", info.DischargeRate);
+            AddRow("Время до полного заряда", info.TimeToFullCharge);
+            AddRow("Температура аккумулятора", info.Temperature);
 
             if (!string.IsNullOrWhiteSpace(info.DeviceName))
                 AddRow("Имя устройства", info.DeviceName);
