@@ -449,8 +449,8 @@ public sealed class SoundTestForm : Form
             Padding = new Padding(0, 4, 0, 2),
             Margin = Padding.Empty
         };
-        _micStart = MakeAudioButton("Начать проверку", 132);
-        _micStop = MakeAudioButton("Остановить", 104);
+        _micStart = MakeAudioButton("Начать проверку", 172);
+        _micStop = MakeAudioButton("Остановить", 132);
         _micStart.Click += (_, _) => StartMicrophoneCapture();
         _micStop.Click += (_, _) => StopMicrophoneCapture();
         _micStop.Enabled = false;
