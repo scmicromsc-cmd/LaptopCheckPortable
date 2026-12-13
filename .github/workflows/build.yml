@@ -15,6 +15,7 @@ on:
       - feature/diagnostics-audio-suite
       - feature/main-ui-layout-tools
       - feature/hawk-portable-driver-test
+      - work/275-size-and-window-fixes
     paths:
       - 'LaptopCheckPortable/src/**'
       - '.github/workflows/build.yml'
@@ -52,7 +53,7 @@ jobs:
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true
-          -p:PublishReadyToRun=true
+          -p:PublishReadyToRun=false
           -p:BuildNumber=${{ github.run_number }}
           --output publish/${{ matrix.rid }}
 
