@@ -76,7 +76,7 @@ public sealed class KeyboardTestForm : Form
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         Controls.Add(root);
 
         root.Controls.Add(_last, 0, 0);
@@ -114,7 +114,7 @@ public sealed class KeyboardTestForm : Form
         {
             Text = "Сбросить проверку",
             Dock = DockStyle.Right,
-            Width = 158,
+            Width = 190,
             Height = 36,
             TabStop = false
         };
