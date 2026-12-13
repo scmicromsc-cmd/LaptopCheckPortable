@@ -202,7 +202,7 @@ public sealed class DiskHealthForm : Form
         rowLabels.Add((AddRow(surface, y, "Температура", Format(disk.Temperature, " °C"),
             "Макс. рабочая", Format(disk.TemperatureMax, " °C")), y)); y += 31;
         rowLabels.Add((AddRow(surface, y, "Время работы", FormatDuration(disk.PowerOnHours),
-            "Циклы питания", FormatSmartCount(disk.PowerCycles)), y)); y += 31;
+            "Кол-во вкл./выкл.", FormatSmartCount(disk.PowerCycles)), y)); y += 31;
 
         if (disk.MediaType == "SSD")
         {
