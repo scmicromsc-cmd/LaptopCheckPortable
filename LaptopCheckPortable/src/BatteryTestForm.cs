@@ -50,22 +50,30 @@ public sealed class BatteryTestForm : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(10, 8, 10, 8),
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 2,
             BackColor = Back
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         Controls.Add(root);
 
-        root.Controls.Add(new Label
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Back, Margin = Padding.Empty };
+        var title = new Label
         {
             Text = "Информация об аккумуляторе",
             Dock = DockStyle.Fill,
             Font = new Font("Segoe UI Semibold", 15),
             ForeColor = TextColor,
             TextAlign = ContentAlignment.MiddleLeft
-        }, 0, 0);
+        };
+        var refresh = MakeButton("Обновить");
+        refresh.Location = new Point(0, 2);
+        refresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        refresh.Click += (_, _) => RefreshData();
+        header.Controls.Add(refresh);
+        header.Controls.Add(title);
+        header.Resize += (_, _) => refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - refresh.Width), 2);
+        root.Controls.Add(header, 0, 0);
 
         var columns = new TableLayoutPanel
         {
@@ -85,19 +93,6 @@ public sealed class BatteryTestForm : Form
         columns.Controls.Add(_rightColumn, 1, 0);
         root.Controls.Add(columns, 0, 1);
 
-        var footer = new Panel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = Back,
-            Margin = new Padding(0)
-        };
-        var refresh = MakeButton("Обновить");
-        refresh.Location = new Point(0, 3);
-        refresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        refresh.Click += (_, _) => RefreshData();
-        footer.Controls.Add(refresh);
-        footer.Resize += (_, _) => refresh.Location = new Point(Math.Max(0, footer.ClientSize.Width - refresh.Width), 3);
-        root.Controls.Add(footer, 0, 2);
     }
 
     private static Button MakeButton(string caption)
@@ -211,7 +206,7 @@ public sealed class BatteryTestForm : Form
             _rightColumn.ResumeLayout(true);
             PerformLayout();
             int contentHeight = Math.Max(_leftColumn.PreferredSize.Height, _rightColumn.PreferredSize.Height);
-            ClientSize = new Size(ClientSize.Width, 38 + contentHeight + 42 + 16);
+            ClientSize = new Size(ClientSize.Width, 38 + contentHeight + 16);
         }
     }
 }
