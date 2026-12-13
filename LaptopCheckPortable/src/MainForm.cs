@@ -20,6 +20,7 @@ public sealed class MainForm : Form
     private readonly Label _os = ValueLabel();
     private readonly Label _cpu = ValueLabel();
     private readonly Label _ram = ValueLabel();
+    private readonly Label _ramModules = ValueLabel();
     private readonly Label _gpu = ValueLabel();
     private readonly Label _drives = ValueLabel();
     private readonly Label _display = ValueLabel();
@@ -56,7 +57,10 @@ public sealed class MainForm : Form
     {
         Text = $"сц micro    |    Версия {Application.ProductVersion.Split('+')[0].Split('.')[0]}";
         MinimumSize = new Size(1120, 640);
-        Size = new Size(1200, 700);
+        var workingArea = Screen.FromPoint(Cursor.Position).WorkingArea;
+        Size = new Size(
+            Math.Min(1500, Math.Max(1120, workingArea.Width - 32)),
+            Math.Min(850, Math.Max(640, workingArea.Height - 32)));
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = BackgroundColor;
         ForeColor = MainText;
@@ -125,7 +129,7 @@ public sealed class MainForm : Form
             AutoSize = true,
             ForeColor = Color.FromArgb(239, 68, 68),
             Font = new Font("Segoe UI Semibold", 22),
-            Margin = new Padding(-7, 0, 0, 0),
+            Margin = new Padding(-18, 0, 0, 0),
             TextAlign = ContentAlignment.MiddleCenter
         });
 
@@ -305,7 +309,7 @@ public sealed class MainForm : Form
             using var form = new BatteryTestForm();
             form.ShowDialog(this);
         });
-        var smartTest = TestButton("hard-drive", "SMART дисков", () =>
+        var smartTest = TestButton("smart", "SMART дисков", () =>
         {
             using var form = new DiskHealthForm(() => _lastTemperatureReadings);
             form.ShowDialog(this);
@@ -381,7 +385,8 @@ public sealed class MainForm : Form
                 ("Компьютер", _device),
                 ("Windows", _os),
                 ("Процессор", _cpu),
-                ("Оперативная память", _ram)),
+                ("Оперативная память", _ram),
+                ("Модули памяти", _ramModules)),
             0, 0);
 
         bottom.Controls.Add(
@@ -513,7 +518,7 @@ public sealed class MainForm : Form
             value.Dock = DockStyle.None;
             value.AutoSize = true;
             value.AutoEllipsis = false;
-            value.MaximumSize = new Size(260, 0);
+            value.MaximumSize = new Size(320, 0);
             value.Font = new Font("Segoe UI", 8.5f);
             value.ForeColor = MainText;
             value.Margin = new Padding(0, 5, 0, 7);
@@ -652,6 +657,7 @@ public sealed class MainForm : Form
             _os.Text = snapshot.OperatingSystem;
             _cpu.Text = snapshot.Processor;
             _ram.Text = snapshot.Memory;
+            _ramModules.Text = snapshot.MemoryModules;
             _gpu.Text = snapshot.Graphics;
             _drives.Text = snapshot.Drives;
             _display.Text = snapshot.Display;
