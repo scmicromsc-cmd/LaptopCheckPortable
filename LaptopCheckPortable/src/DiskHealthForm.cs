@@ -113,7 +113,7 @@ public sealed class DiskHealthForm : Form
         var card = new Panel
         {
             Width = GetCardWidth(),
-            Height = disk.BusType is "SATA" or "ATA" ? 310 : 230,
+            Height = disk.BusType is "SATA" or "ATA" ? 360 : 280,
             BackColor = AppTheme.Surface,
             Margin = new Padding(6, 0, 6, 12),
             Padding = new Padding(14)
@@ -179,8 +179,9 @@ public sealed class DiskHealthForm : Form
         {
             Text = disk.Details,
             Location = new Point(14, noteY),
-            Size = new Size(card.Width - 28, 38),
-            MaximumSize = new Size(card.Width - 28, 38),
+            Size = new Size(card.Width - 28, 68),
+            MaximumSize = new Size(card.Width - 28, 68),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             AutoEllipsis = false,
             ForeColor = AppTheme.SecondaryText,
             Font = new Font("Segoe UI", 8.5f)
