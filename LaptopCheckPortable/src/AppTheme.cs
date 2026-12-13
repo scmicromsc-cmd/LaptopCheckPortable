@@ -221,6 +221,7 @@ internal static class AppTheme
                     break;
 
                 case "audio":
+                case "audio-lines":
                 case "speaker":
                     using (var speaker = new GraphicsPath())
                     {
