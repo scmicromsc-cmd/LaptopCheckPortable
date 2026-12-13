@@ -10,7 +10,7 @@ public sealed class CameraTestForm : Form
     private static readonly Color TextColor = AppTheme.PrimaryText;
     private static readonly Color Muted = AppTheme.SecondaryText;
 
-    private readonly ComboBox _devices = new();
+    private readonly DarkPicker _devices = new();
     private readonly PictureBox _preview = new();
     private readonly Label _status = new();
     private readonly Label _resolution = new();
@@ -135,10 +135,7 @@ public sealed class CameraTestForm : Form
         }, 0, 0);
 
         _devices.Dock = DockStyle.Fill;
-        _devices.DropDownStyle = ComboBoxStyle.DropDownList;
-        _devices.BackColor = Surface;
-        _devices.ForeColor = TextColor;
-        _devices.FlatStyle = FlatStyle.Flat;
+        _devices.Dock = DockStyle.Fill;
         details.Controls.Add(_devices, 0, 1);
 
         _status.Text = "Поиск камер…";
