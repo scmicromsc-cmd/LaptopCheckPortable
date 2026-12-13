@@ -5,9 +5,11 @@ namespace LaptopCheck;
 public sealed class DiskHealthForm : Form
 {
     private readonly Label _summary = new();
-    private readonly TabControl _tabs = new();
+    private readonly FlowLayoutPanel _diskButtons = new();
+    private readonly Panel _diskContent = new();
     private readonly DiskHealthService _service = new();
     private readonly Func<IReadOnlyList<TemperatureService.TemperatureReading>> _temperatureReadings;
+    private readonly List<(Button Button, DiskHealthInfo Disk)> _diskItems = new();
 
     public DiskHealthForm(Func<IReadOnlyList<TemperatureService.TemperatureReading>> temperatureReadings)
     {
@@ -25,12 +27,13 @@ public sealed class DiskHealthForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 4,
             Padding = new Padding(16),
             BackColor = AppTheme.WindowBackground
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         Controls.Add(root);
 
@@ -62,33 +65,27 @@ public sealed class DiskHealthForm : Form
         _summary.TextAlign = ContentAlignment.MiddleLeft;
         root.Controls.Add(_summary, 0, 1);
 
-        _tabs.Dock = DockStyle.Fill;
-        _tabs.Padding = new Point(12, 5);
-        _tabs.Font = new Font("Segoe UI Semibold", 9);
-        _tabs.BackColor = AppTheme.WindowBackground;
-        _tabs.DrawMode = TabDrawMode.OwnerDrawFixed;
-        _tabs.SizeMode = TabSizeMode.Fixed;
-        _tabs.ItemSize = new Size(104, 30);
-        _tabs.DrawItem += (_, e) =>
-        {
-            bool selected = e.Index == _tabs.SelectedIndex;
-            using var background = new SolidBrush(selected ? AppTheme.Surface : AppTheme.WindowBackground);
-            using var border = new Pen(selected ? AppTheme.ButtonBorder : AppTheme.WindowBackground);
-            e.Graphics.FillRectangle(background, e.Bounds);
-            e.Graphics.DrawRectangle(border, e.Bounds.X, e.Bounds.Y, e.Bounds.Width - 1, e.Bounds.Height - 1);
-            TextRenderer.DrawText(e.Graphics, _tabs.TabPages[e.Index].Text, _tabs.Font,
-                e.Bounds, AppTheme.PrimaryText,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
-        };
-        root.Controls.Add(_tabs, 0, 2);
+        _diskButtons.Dock = DockStyle.Fill;
+        _diskButtons.FlowDirection = FlowDirection.LeftToRight;
+        _diskButtons.WrapContents = false;
+        _diskButtons.AutoScroll = false;
+        _diskButtons.BackColor = AppTheme.WindowBackground;
+        _diskButtons.Margin = Padding.Empty;
+        root.Controls.Add(_diskButtons, 0, 2);
+
+        _diskContent.Dock = DockStyle.Fill;
+        _diskContent.BackColor = AppTheme.WindowBackground;
+        _diskContent.Margin = Padding.Empty;
+        root.Controls.Add(_diskContent, 0, 3);
 
         Shown += (_, _) => LoadDisks();
     }
 
     private void LoadDisks()
     {
-        _tabs.SuspendLayout();
-        _tabs.TabPages.Clear();
+        _diskButtons.Controls.Clear();
+        _diskContent.Controls.Clear();
+        _diskItems.Clear();
         _summary.Text = "Получение данных накопителей…";
 
         try
@@ -104,36 +101,43 @@ public sealed class DiskHealthForm : Form
             int ssd = 0, hdd = 0, other = 0;
             foreach (var disk in disks)
             {
-                string prefix = disk.MediaType switch
+                string caption = disk.MediaType switch
                 {
                     "SSD" => $"SSD {++ssd}",
                     "HDD" => $"HDD {++hdd}",
-                    _ => $"Накопитель {++other}"
+                    _ => $"Диск {++other}"
                 };
-                var page = new TabPage(prefix)
+                var button = new Button
                 {
-                    BackColor = AppTheme.WindowBackground,
-                    ForeColor = AppTheme.PrimaryText,
-                    Padding = new Padding(8),
-                    ToolTipText = disk.Name
+                    Text = caption,
+                    Size = new Size(104, 34),
+                    Margin = new Padding(0, 2, 8, 2),
+                    TabStop = false,
+                    Tag = false
                 };
-                page.Controls.Add(CreateDiskView(disk));
-                _tabs.TabPages.Add(page);
+                AppTheme.StyleSegmentButton(button);
+                button.Click += (_, _) => SelectDisk(disk);
+                _diskButtons.Controls.Add(button);
+                _diskItems.Add((button, disk));
             }
+
+            SelectDisk(disks[0]);
         }
         catch (Exception ex)
         {
             _summary.Text = "Не удалось получить сведения о накопителях.";
-            var page = new TabPage("Ошибка") { BackColor = AppTheme.WindowBackground };
-            page.Controls.Add(CreateMessageCard(
+            _diskContent.Controls.Add(CreateMessageCard(
                 "Проверка SMART недоступна",
                 "Windows не предоставила данные подсистемы хранения.\r\nПричина: " + ex.Message));
-            _tabs.TabPages.Add(page);
         }
-        finally
-        {
-            _tabs.ResumeLayout();
-        }
+    }
+
+    private void SelectDisk(DiskHealthInfo disk)
+    {
+        foreach (var item in _diskItems)
+            AppTheme.SetSegmentButtonActive(item.Button, ReferenceEquals(item.Disk, disk));
+        _diskContent.Controls.Clear();
+        _diskContent.Controls.Add(CreateDiskView(disk));
     }
 
     private Control CreateDiskView(DiskHealthInfo disk)
@@ -167,21 +171,20 @@ public sealed class DiskHealthForm : Form
         {
             Text = disk.Name,
             Location = new Point(14, 10),
-            Size = new Size(620, 30),
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+            AutoSize = true,
+            MaximumSize = new Size(Math.Max(220, surface.ClientSize.Width - 260), 30),
             Font = new Font("Segoe UI Semibold", 12),
             ForeColor = AppTheme.PrimaryText,
             AutoEllipsis = true
         };
         var health = new Label
         {
-            Text = healthText,
-            Location = new Point(Math.Max(640, surface.ClientSize.Width - 220), 10),
-            Size = new Size(194, 30),
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
-            TextAlign = ContentAlignment.MiddleRight,
+            Text = healthPercent.HasValue ? $"Здоровье {healthPercent.Value}%" : "Состояние " + disk.Health,
+            Location = new Point(name.Right + 12, 10),
+            AutoSize = true,
             Font = new Font("Segoe UI Semibold", 10),
-            ForeColor = healthColor
+            ForeColor = healthColor,
+            TextAlign = ContentAlignment.MiddleLeft
         };
         surface.Controls.Add(name);
         surface.Controls.Add(health);
@@ -236,8 +239,8 @@ public sealed class DiskHealthForm : Form
 
         void LayoutContent()
         {
-            name.Width = Math.Max(220, surface.ClientSize.Width - 250);
-            health.Left = Math.Max(220, surface.ClientSize.Width - 214);
+            name.MaximumSize = new Size(Math.Max(220, surface.ClientSize.Width - 260), 30);
+            health.Left = Math.Min(surface.ClientSize.Width - health.Width - 14, name.Right + 12);
             separator.Width = Math.Max(100, surface.ClientSize.Width - 28);
             note.Width = Math.Max(100, surface.ClientSize.Width - 28);
             note.Height = Math.Max(36, surface.ClientSize.Height - y - 24);
