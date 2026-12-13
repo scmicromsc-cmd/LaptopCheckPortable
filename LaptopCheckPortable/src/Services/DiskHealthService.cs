@@ -83,6 +83,44 @@ public sealed class DiskHealthService
         return result;
     }
 
+    // Main-window temperatures come only from the drive's own SMART data.
+    // LHM may expose several controller/NAND sensors; taking their maximum can
+    // display a secondary sensor as the drive temperature.
+    public IReadOnlyList<(string Name, int Temperature)> ReadSmartTemperatures()
+    {
+        var result = new List<(string Name, int Temperature)>();
+        var scope = new ManagementScope(StorageNamespace);
+        scope.Connect();
+
+        using var searcher = new ManagementObjectSearcher(
+            scope,
+            new ObjectQuery("SELECT * FROM MSFT_PhysicalDisk"));
+
+        foreach (ManagementObject disk in searcher.Get())
+        {
+            using (disk)
+            {
+                int bus = ReadInt(disk["BusType"], -1);
+                if (bus == 7) continue; // USB is intentionally excluded.
+
+                int number = ReadInt(disk["DeviceId"], -1);
+                int? temperature = bus == 17
+                    ? NvmeSmartReader.Read(number)?.Temperature
+                    : bus is 3 or 11 ? AtaSmartReader.Read(number)?.Temperature : null;
+
+                if (temperature is not int value || value < 0 || value > 120)
+                    continue;
+
+                string name = ReadText(
+                    disk["FriendlyName"],
+                    ReadText(disk["Model"], $"Накопитель {number + 1}"));
+                result.Add((name, value));
+            }
+        }
+
+        return result;
+    }
+
     private static string BuildDetails(string windowsDetails, NvmeSmartData? nvme, AtaSmartData? ata)
     {
         if (nvme is null && ata is null)
