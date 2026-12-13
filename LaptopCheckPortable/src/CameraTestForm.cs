@@ -185,14 +185,16 @@ public sealed class CameraTestForm : Form
         };
 
         _refresh.Text = "Обновить список";
-        _refresh.AutoSize = true;
+        _refresh.Size = new Size(150, 36);
+        _refresh.AutoSize = false;
         _refresh.Margin = new Padding(0, 0, 8, 0);
         AppTheme.StyleButton(_refresh);
         _refresh.Click += async (_, _) => await DetectCamerasAsync();
         footer.Controls.Add(_refresh);
 
         _snapshot.Text = "Сделать снимок";
-        _snapshot.AutoSize = true;
+        _snapshot.Size = new Size(150, 36);
+        _snapshot.AutoSize = false;
         _snapshot.Enabled = false;
         AppTheme.StyleButton(_snapshot);
         _snapshot.Click += (_, _) => SaveSnapshot();
