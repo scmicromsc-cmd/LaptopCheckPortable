@@ -114,7 +114,7 @@ public sealed class KeyboardTestForm : Form
         {
             Text = "Сбросить проверку",
             Dock = DockStyle.Right,
-            Width = 190,
+            Width = 176,
             Height = 36,
             TabStop = false
         };
@@ -143,7 +143,7 @@ public sealed class KeyboardTestForm : Form
             WrapContents = false,
             FlowDirection = FlowDirection.LeftToRight,
             BackColor = BackgroundColor,
-            Margin = new Padding(0, 0, 18, 0)
+            Margin = new Padding(0, 0, 8, 0)
         };
         item.Controls.Add(new Panel
         {
