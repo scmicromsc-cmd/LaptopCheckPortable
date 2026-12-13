@@ -13,7 +13,8 @@ public sealed class MainForm : Form
     private static readonly Color SecondaryText = AppTheme.SecondaryText;
 
     private readonly SystemInfoService _system = new();
-    private readonly TemperatureService _temperatures = new();
+    private TemperatureService? _temperatures;
+    private Button? _refreshButton;
 
     private readonly Label _device = ValueLabel();
     private readonly Label _os = ValueLabel();
@@ -54,8 +55,8 @@ public sealed class MainForm : Form
     public MainForm()
     {
         Text = $"сц micro    |    Версия {Application.ProductVersion.Split('+')[0].Split('.')[0]}";
-        MinimumSize = new Size(960, 640);
-        Size = new Size(1080, 700);
+        MinimumSize = new Size(1120, 640);
+        Size = new Size(1200, 700);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = BackgroundColor;
         ForeColor = MainText;
@@ -64,13 +65,13 @@ public sealed class MainForm : Form
         AppTheme.ApplyWindowChrome(this);
         AppTheme.ApplyDarkScrollBars(_log);
         BuildLayout();
-        RefreshAll();
+
+        Shown += async (_, _) => await InitializeAsync();
 
         _log.TextChanged += (_, _) => UpdateLogScrollBar();
         _log.Resize += (_, _) => UpdateLogScrollBar();
 
         _timer.Tick += (_, _) => RefreshTemperatures();
-        _timer.Start();
     }
 
     private void BuildLayout()
@@ -159,15 +160,16 @@ public sealed class MainForm : Form
             return button;
         }
 
-        var deviceManager = HeaderButton("Диспетчер устройств", 164);
+        var deviceManager = HeaderButton("Диспетчер устройств", 194);
         deviceManager.Click += (_, _) => RunWindowsTool("devmgmt.msc", "Диспетчер устройств");
 
-        var diskManagement = HeaderButton("Управление дисками", 154);
+        var diskManagement = HeaderButton("Управление дисками", 184);
         diskManagement.Click += (_, _) => RunWindowsTool("diskmgmt.msc", "Управление дисками");
 
-        var refresh = HeaderButton("Обновить сведения", 158);
+        var refresh = HeaderButton("Обновить сведения", 184);
         refresh.Margin = Padding.Empty;
-        refresh.Click += (_, _) => RefreshAll();
+        _refreshButton = refresh;
+        refresh.Click += async (_, _) => await RefreshSystemInfoAsync();
 
         headerActions.Controls.Add(deviceManager);
         headerActions.Controls.Add(diskManagement);
@@ -315,6 +317,11 @@ public sealed class MainForm : Form
             _timer.Stop();
             try
             {
+                if (_temperatures is null)
+                {
+                    ShowInfo("Вентиляторы", "Датчики ещё загружаются. Попробуйте немного позже.");
+                    return;
+                }
                 using var form = new FanTestForm(_temperatures);
                 form.ShowDialog(this);
             }
@@ -612,34 +619,62 @@ public sealed class MainForm : Form
         }
     }
 
-    private void RefreshAll()
+    private async Task InitializeAsync()
     {
+        Log("Запуск диагностики. Сведения загружаются в фоновом режиме...");
+        var systemTask = Task.Run(() => _system.Read());
+        var temperatureTask = Task.Run(() => new TemperatureService());
+
+        await RefreshSystemInfoAsync(systemTask);
+
         try
         {
-            var s = _system.Read();
+            _temperatures = await temperatureTask;
+            RefreshTemperatures();
+            _timer.Start();
+            Log("Датчики оборудования готовы.");
+        }
+        catch (Exception ex)
+        {
+            Log("Не удалось запустить датчики: " + ex.Message);
+        }
+    }
 
-            _device.Text = s.DeviceName;
-            _os.Text = s.OperatingSystem;
-            _cpu.Text = s.Processor;
-            _ram.Text = s.Memory;
-            _gpu.Text = s.Graphics;
-            _drives.Text = s.Drives;
-            _display.Text = s.Display;
-            _battery.Text = s.Battery;
-            _wear.Text = s.BatteryWear;
+    private async Task RefreshSystemInfoAsync(Task<SystemSnapshot>? existingTask = null)
+    {
+        if (_refreshButton is not null)
+            _refreshButton.Enabled = false;
 
+        try
+        {
+            var snapshot = await (existingTask ?? Task.Run(() => _system.Read()));
+            _device.Text = snapshot.DeviceName;
+            _os.Text = snapshot.OperatingSystem;
+            _cpu.Text = snapshot.Processor;
+            _ram.Text = snapshot.Memory;
+            _gpu.Text = snapshot.Graphics;
+            _drives.Text = snapshot.Drives;
+            _display.Text = snapshot.Display;
+            _battery.Text = snapshot.Battery;
+            _wear.Text = snapshot.BatteryWear;
             Log("Сведения о системе обновлены.");
         }
         catch (Exception ex)
         {
             Log("Не удалось прочитать сведения: " + ex.Message);
         }
-
-        RefreshTemperatures();
+        finally
+        {
+            if (_refreshButton is not null && !_refreshButton.IsDisposed)
+                _refreshButton.Enabled = true;
+        }
     }
 
     private void RefreshTemperatures()
     {
+        if (_temperatures is null || IsDisposed || Disposing)
+            return;
+
         try
         {
             var values = _temperatures.ReadTemperatures();
@@ -775,7 +810,7 @@ public sealed class MainForm : Form
     {
         _timer.Stop();
         _timer.Dispose();
-        _temperatures.Dispose();
+        _temperatures?.Dispose();
 
         base.OnFormClosed(e);
     }
