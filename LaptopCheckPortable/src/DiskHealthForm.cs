@@ -113,7 +113,7 @@ public sealed class DiskHealthForm : Form
         var card = new Panel
         {
             Width = GetCardWidth(),
-            Height = disk.BusType is "SATA" or "ATA" ? 360 : 280,
+            Height = disk.BusType is "SATA" or "ATA" ? (disk.MediaType == "SSD" ? 390 : 360) : (disk.MediaType == "SSD" ? 300 : 280),
             BackColor = AppTheme.Surface,
             Margin = new Padding(6, 0, 6, 12),
             Padding = new Padding(14)
@@ -173,6 +173,16 @@ public sealed class DiskHealthForm : Form
                 "Uncorrectable", FormatSmartCount(disk.UncorrectableSectors));
             AddRow(card, 228, "UDMA CRC", FormatSmartCount(disk.UdmaCrcErrors), "", "");
             noteY = 258;
+            if (disk.MediaType == "SSD")
+            {
+                AddRow(card, 258, "Циклы питания", FormatSmartCount(disk.PowerCycles), "", "");
+                noteY = 288;
+            }
+        }
+        else if (disk.MediaType == "SSD")
+        {
+            AddRow(card, 168, "Циклы питания", FormatSmartCount(disk.PowerCycles), "", "");
+            noteY = 198;
         }
 
         var note = new Label
