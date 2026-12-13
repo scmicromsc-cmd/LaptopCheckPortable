@@ -70,7 +70,7 @@ public sealed class KeyboardTestForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(12),
+            Padding = new Padding(6, 8, 6, 8),
             ColumnCount = 1,
             RowCount = 3,
             BackColor = BackgroundColor
@@ -86,7 +86,7 @@ public sealed class KeyboardTestForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = ChassisColor,
-            Padding = new Padding(8),
+            Padding = new Padding(4, 8, 4, 8),
             AutoScroll = false
         };
         BuildKeyboard(keyboardHost);
@@ -173,7 +173,7 @@ public sealed class KeyboardTestForm : Form
             RowCount = 2,
             BackColor = ChassisColor,
             Margin = Padding.Empty,
-            Padding = new Padding(4, 4, 4, 12)
+            Padding = new Padding(4)
         };
         chassis.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         chassis.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -318,8 +318,10 @@ public sealed class KeyboardTestForm : Form
         void CenterKeyboard()
         {
             int availableWidth = Math.Max(0, host.ClientSize.Width - host.Padding.Horizontal);
+            int availableHeight = Math.Max(0, host.ClientSize.Height - host.Padding.Vertical);
             int x = host.Padding.Left + Math.Max(0, (availableWidth - chassis.Width) / 2);
-            chassis.Location = new Point(x, host.Padding.Top);
+            int y = host.Padding.Top + Math.Max(0, (availableHeight - chassis.Height) / 2);
+            chassis.Location = new Point(x, y);
         }
 
         chassis.SizeChanged += (_, _) => CenterKeyboard();
