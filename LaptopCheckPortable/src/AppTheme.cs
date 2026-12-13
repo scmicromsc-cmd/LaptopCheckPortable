@@ -220,8 +220,16 @@ internal static class AppTheme
                     graphics.DrawLine(pen, 8f, 21f, 16f, 21f);
                     break;
 
-                case "audio":
                 case "audio-lines":
+                    graphics.DrawLine(pen, 3f, 10f, 3f, 14f);
+                    graphics.DrawLine(pen, 7f, 6f, 7f, 18f);
+                    graphics.DrawLine(pen, 11f, 3f, 11f, 21f);
+                    graphics.DrawLine(pen, 15f, 8f, 15f, 16f);
+                    graphics.DrawLine(pen, 19f, 5f, 19f, 19f);
+                    graphics.DrawLine(pen, 23f, 10f, 23f, 14f);
+                    break;
+
+                case "audio":
                 case "speaker":
                     using (var speaker = new GraphicsPath())
                     {
