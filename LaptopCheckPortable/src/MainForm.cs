@@ -117,11 +117,12 @@ public sealed class MainForm : Form
         brand.Paint += (_, e) =>
         {
             e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-            var format = StringFormat.GenericTypographic;
+            using var format = (StringFormat)StringFormat.GenericTypographic.Clone();
+            using var whiteBrush = new SolidBrush(MainText);
+            using var redBrush = new SolidBrush(Color.FromArgb(239, 68, 68));
             float gapPosition = e.Graphics.MeasureString("сц ", brandFont, PointF.Empty, format).Width;
-            e.Graphics.DrawString("сц", brandFont, new SolidBrush(MainText), 0f, 0f, format);
-            e.Graphics.DrawString("micro", brandFont,
-                new SolidBrush(Color.FromArgb(239, 68, 68)), gapPosition, 0f, format);
+            e.Graphics.DrawString("сц", brandFont, whiteBrush, 0f, 0f, format);
+            e.Graphics.DrawString("micro", brandFont, redBrush, gapPosition, 0f, format);
         };
 
         var headerActions = new FlowLayoutPanel
