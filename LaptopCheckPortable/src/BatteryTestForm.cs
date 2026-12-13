@@ -16,7 +16,7 @@ public sealed class BatteryTestForm : Form
     {
         Text = "сц micro — проверка аккумулятора";
         ClientSize = new Size(1000, 520);
-        MinimumSize = new Size(900, 480);
+        MinimumSize = new Size(900, 400);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
         ForeColor = TextColor;
@@ -50,13 +50,12 @@ public sealed class BatteryTestForm : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(10, 8, 10, 8),
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 3,
             BackColor = Back
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         Controls.Add(root);
 
         root.Controls.Add(new Label
@@ -99,7 +98,6 @@ public sealed class BatteryTestForm : Form
         footer.Controls.Add(refresh);
         footer.Resize += (_, _) => refresh.Location = new Point(Math.Max(0, footer.ClientSize.Width - refresh.Width), 3);
         root.Controls.Add(footer, 0, 2);
-        root.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = Back }, 0, 3);
     }
 
     private static Button MakeButton(string caption)
@@ -211,6 +209,9 @@ public sealed class BatteryTestForm : Form
         {
             _leftColumn.ResumeLayout(true);
             _rightColumn.ResumeLayout(true);
+            PerformLayout();
+            int contentHeight = Math.Max(_leftColumn.PreferredSize.Height, _rightColumn.PreferredSize.Height);
+            ClientSize = new Size(ClientSize.Width, 38 + contentHeight + 42 + 16);
         }
     }
 }
