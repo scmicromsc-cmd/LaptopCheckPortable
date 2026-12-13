@@ -22,6 +22,8 @@ public sealed class TemperatureService : IDisposable
     private string _openError = "";
     private string _lastReadError = "";
 
+    public bool IsAvailable => _opened;
+
     public string DiagnosticSummary
     {
         get
@@ -90,7 +92,7 @@ public sealed class TemperatureService : IDisposable
         }
         catch (Exception ex)
         {
-            _openError = ex.GetType().Name + ": " + ex.Message;
+            _openError = ex.ToString();
             _opened = false;
         }
     }
