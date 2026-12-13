@@ -13,6 +13,7 @@ public sealed record DiskHealthInfo(
     int? TemperatureMax,
     int? Wear,
     ulong? PowerOnHours,
+    ulong? PowerCycles,
     string Details,
     ulong? ReallocatedSectors,
     ulong? PendingSectors,
@@ -67,6 +68,7 @@ public sealed class DiskHealthService
                     counters.TemperatureMax,
                     nvme?.Wear ?? counters.Wear,
                     nvme?.PowerOnHours ?? counters.PowerOnHours,
+                    nvme?.PowerCycles ?? ata?.PowerCycles,
                     details,
                     ata?.ReallocatedSectors,
                     ata?.PendingSectors,
@@ -105,7 +107,6 @@ public sealed class DiskHealthService
             $"записано {FormatTerabytes(nvme.DataUnitsWritten)}",
             $"ошибки носителя {nvme.MediaErrors?.ToString("N0") ?? "нет данных"}",
             $"записи журнала ошибок {nvme.ErrorLogEntries?.ToString("N0") ?? "нет данных"}",
-            $"циклы питания {nvme.PowerCycles?.ToString("N0") ?? "нет данных"}",
             $"аварийные отключения {nvme.UnsafeShutdowns?.ToString("N0") ?? "нет данных"}"
         };
 
