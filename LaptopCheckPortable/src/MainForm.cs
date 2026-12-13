@@ -473,13 +473,9 @@ public sealed class MainForm : Form
             Margin = Padding.Empty
         };
 
-        table.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Absolute, 112));
-        table.ColumnStyles.Add(
-            new ColumnStyle(SizeType.Percent, 100));
-
-        table.RowStyles.Add(
-            new RowStyle(SizeType.Absolute, 30));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        table.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
 
         var heading = new Label
         {
@@ -493,6 +489,7 @@ public sealed class MainForm : Form
         table.Controls.Add(heading, 0, 0);
         table.SetColumnSpan(heading, 2);
 
+        var valueLabels = new List<Label>();
         for (int i = 0; i < rows.Length; i++)
         {
             table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -511,18 +508,28 @@ public sealed class MainForm : Form
             value.Dock = DockStyle.None;
             value.AutoSize = true;
             value.AutoEllipsis = false;
-            value.MaximumSize = new Size(320, 0);
             value.Font = new Font("Segoe UI", 8.5f);
             value.ForeColor = MainText;
             value.Margin = new Padding(0, 5, 0, 7);
             value.TextAlign = ContentAlignment.TopLeft;
+            valueLabels.Add(value);
 
             table.Controls.Add(name, 0, i + 1);
             table.Controls.Add(value, 1, i + 1);
         }
 
-        AppTheme.ApplyDarkScrollBars(panel);
+        void UpdateValueWidths()
+        {
+            int availableWidth = Math.Max(120, panel.ClientSize.Width - panel.Padding.Horizontal - 112 - 8);
+            table.Width = Math.Max(240, panel.ClientSize.Width - panel.Padding.Horizontal);
+            foreach (var value in valueLabels)
+                value.MaximumSize = new Size(availableWidth, 0);
+        }
+
+        panel.Resize += (_, _) => UpdateValueWidths();
         panel.Controls.Add(table);
+        UpdateValueWidths();
+        AppTheme.ApplyDarkScrollBars(panel);
         return panel;
     }
 
