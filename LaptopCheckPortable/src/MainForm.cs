@@ -105,34 +105,24 @@ public sealed class MainForm : Form
             Margin = new Padding(4)
         };
 
-        var brand = new FlowLayoutPanel
+        var brandFont = new Font("Segoe UI Semibold", 22);
+        var brand = new Panel
         {
-            AutoSize = true,
-            WrapContents = false,
-            FlowDirection = FlowDirection.LeftToRight,
+            Size = new Size(174, 42),
             BackColor = BackgroundColor,
             Anchor = AnchorStyles.Left,
             Margin = Padding.Empty,
             Location = new Point(0, 0)
         };
-        brand.Controls.Add(new Label
+        brand.Paint += (_, e) =>
         {
-            Text = "сц ",
-            AutoSize = true,
-            ForeColor = MainText,
-            Font = new Font("Segoe UI Semibold", 22),
-            Margin = Padding.Empty,
-            TextAlign = ContentAlignment.MiddleCenter
-        });
-        brand.Controls.Add(new Label
-        {
-            Text = "micro",
-            AutoSize = true,
-            ForeColor = Color.FromArgb(239, 68, 68),
-            Font = new Font("Segoe UI Semibold", 22),
-            Margin = Padding.Empty,
-            TextAlign = ContentAlignment.MiddleCenter
-        });
+            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            var format = StringFormat.GenericTypographic;
+            float gapPosition = e.Graphics.MeasureString("сц ", brandFont, PointF.Empty, format).Width;
+            e.Graphics.DrawString("сц", brandFont, new SolidBrush(MainText), 0f, 0f, format);
+            e.Graphics.DrawString("micro", brandFont,
+                new SolidBrush(Color.FromArgb(239, 68, 68)), gapPosition, 0f, format);
+        };
 
         var headerActions = new FlowLayoutPanel
         {
