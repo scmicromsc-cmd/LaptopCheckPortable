@@ -17,13 +17,11 @@ public sealed class CameraTestForm : Form
     private readonly Label _fps = new();
     private readonly Button _start = new();
     private readonly Button _stop = new();
-    private readonly Button _snapshot = new();
     private readonly Button _refresh = new();
 
     private readonly List<CameraDevice> _availableDevices = new();
     private CancellationTokenSource? _captureCancellation;
     private Task? _captureTask;
-    private Bitmap? _latestFrame;
 
     private sealed record CameraDevice(int Index, VideoCaptureAPIs Backend, string Name);
 
@@ -43,7 +41,6 @@ public sealed class CameraTestForm : Form
         FormClosed += (_, _) =>
         {
             _captureCancellation?.Cancel();
-            _latestFrame?.Dispose();
             _preview.Image?.Dispose();
         };
     }
@@ -55,15 +52,21 @@ public sealed class CameraTestForm : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(16),
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 2,
             BackColor = Back
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         Controls.Add(root);
 
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Back };
+        _refresh.Text = "Обновить";
+        _refresh.Size = new Size(112, 34);
+        _refresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        AppTheme.StyleButton(_refresh);
+        _refresh.Click += async (_, _) => await DetectCamerasAsync();
+        header.Controls.Add(_refresh);
+        header.Resize += (_, _) => _refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - _refresh.Width), 8);
         header.Controls.Add(new Label
         {
             Text = "Проверка веб-камеры",
@@ -79,6 +82,7 @@ public sealed class CameraTestForm : Form
             Height = 23,
             ForeColor = Muted
         });
+        _refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - _refresh.Width), 8);
         root.Controls.Add(header, 0, 0);
 
         var content = new TableLayoutPanel
@@ -175,33 +179,6 @@ public sealed class CameraTestForm : Form
         _stop.Click += async (_, _) => await StopCameraAsync();
         details.Controls.Add(_stop, 0, 7);
 
-        var footer = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            BackColor = Back,
-            Padding = new Padding(0, 8, 0, 0)
-        };
-
-        _refresh.Text = "Обновить список";
-        _refresh.Size = new System.Drawing.Size(174, 36);
-        _refresh.AutoSize = false;
-        _refresh.Margin = new Padding(0, 0, 8, 0);
-        AppTheme.StyleButton(_refresh);
-        _refresh.Click += async (_, _) => await DetectCamerasAsync();
-        footer.Controls.Add(_refresh);
-
-        _snapshot.Text = "Сделать снимок";
-        _snapshot.Size = new System.Drawing.Size(174, 36);
-        _snapshot.AutoSize = false;
-        _snapshot.Enabled = false;
-        _snapshot.Margin = new Padding(0, 0, 8, 0);
-        AppTheme.StyleButton(_snapshot);
-        _snapshot.Click += (_, _) => SaveSnapshot();
-        footer.Controls.Add(_snapshot);
-
-        root.Controls.Add(footer, 0, 2);
     }
 
     private static Label MetricLabel(string caption, string value) => new()
@@ -446,8 +423,6 @@ public sealed class CameraTestForm : Form
                             _preview.Image = bitmap;
                             oldImage?.Dispose();
 
-                            _latestFrame?.Dispose();
-                            _latestFrame = new Bitmap(bitmap);
 
                             _resolution.Text = $"Разрешение: {width} × {height}";
                             if (fps > 0)
@@ -502,43 +477,8 @@ public sealed class CameraTestForm : Form
         _refresh.Enabled = true;
         _start.Enabled = _availableDevices.Count > 0;
         _stop.Enabled = false;
-        _snapshot.Enabled = false;
         _status.Text = "Видеопоток остановлен";
         _fps.Text = "—";
     }
 
-    private void SaveSnapshot()
-    {
-        if (_latestFrame is null)
-        {
-            _status.Text = "Нет кадра для сохранения";
-            return;
-        }
-
-        using var dialog = new SaveFileDialog
-        {
-            Title = "Сохранить снимок с камеры",
-            FileName = $"LaptopCheck-camera-{DateTime.Now:yyyyMMdd-HHmmss}.jpg",
-            Filter = "Изображение JPEG (*.jpg)|*.jpg|Изображение PNG (*.png)|*.png",
-            AddExtension = true,
-            DefaultExt = "jpg"
-        };
-
-        if (dialog.ShowDialog(this) != DialogResult.OK)
-            return;
-
-        try
-        {
-            var format = Path.GetExtension(dialog.FileName).Equals(".png", StringComparison.OrdinalIgnoreCase)
-                ? System.Drawing.Imaging.ImageFormat.Png
-                : System.Drawing.Imaging.ImageFormat.Jpeg;
-            _latestFrame.Save(dialog.FileName, format);
-            _status.Text = "Снимок сохранён";
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, "Не удалось сохранить снимок.\n\n" + ex.Message,
-                "Снимок камеры", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        }
-    }
 }
