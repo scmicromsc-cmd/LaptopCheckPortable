@@ -184,10 +184,10 @@ public sealed class BatteryTestForm : Form
             AddMetric(_rightColumn, "Степень износа", info.Wear, info.Wear != "Нет данных");
             AddMetric(_rightColumn, "Состояние здоровья", info.Health,
                 info.Health == "Отличное" || info.Health == "Хорошее");
+            if (!string.IsNullOrWhiteSpace(info.Manufacturer))
+                AddMetric(_leftColumn, "Производитель", info.Manufacturer);
             if (!string.IsNullOrWhiteSpace(info.DeviceName))
                 AddMetric(_rightColumn, "Имя устройства", info.DeviceName);
-            if (!string.IsNullOrWhiteSpace(info.Manufacturer))
-                AddMetric(_rightColumn, "Производитель", info.Manufacturer);
         }
         catch
         {
