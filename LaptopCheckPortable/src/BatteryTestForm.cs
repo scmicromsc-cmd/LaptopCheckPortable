@@ -53,7 +53,7 @@ public sealed class BatteryTestForm : Form
             RowCount = 2,
             BackColor = Back
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         Controls.Add(root);
 
@@ -67,12 +67,12 @@ public sealed class BatteryTestForm : Form
             TextAlign = ContentAlignment.MiddleLeft
         };
         var refresh = MakeButton("Обновить");
-        refresh.Location = new Point(0, 2);
+        refresh.Location = new Point(0, 3);
         refresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         refresh.Click += (_, _) => RefreshData();
         header.Controls.Add(refresh);
         header.Controls.Add(title);
-        header.Resize += (_, _) => refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - refresh.Width), 2);
+        header.Resize += (_, _) => refresh.Location = new Point(Math.Max(0, header.ClientSize.Width - refresh.Width), 3);
         root.Controls.Add(header, 0, 0);
 
         var columns = new TableLayoutPanel
