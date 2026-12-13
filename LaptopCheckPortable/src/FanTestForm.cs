@@ -113,8 +113,8 @@ public sealed class FanTestForm : Form
         _fullSpeed.Width = 170; _fullSpeed.Height = 36;
         AppTheme.StyleButton(_fullSpeed);
         _fullSpeed.Click += (_, _) => SetFullSpeed();
-        _auto.Text = "Автоматический режим";
-        _auto.Width = 180; _auto.Height = 36;
+        _auto.Text = "Авто";
+        _auto.Width = 100; _auto.Height = 36;
         AppTheme.StyleButton(_auto);
         _auto.Click += (_, _) => RestoreSelectedFan();
         controls.Controls.Add(_fullSpeed);
