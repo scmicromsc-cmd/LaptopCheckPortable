@@ -61,9 +61,6 @@ public sealed class MainForm : Form
         ForeColor = MainText;
         Font = new Font("Segoe UI", 9.5f);
 
-        Directory.CreateDirectory(
-            Path.Combine(AppContext.BaseDirectory, "Reports"));
-
         AppTheme.ApplyWindowChrome(this);
         AppTheme.ApplyDarkScrollBars(_log);
         BuildLayout();
@@ -259,7 +256,7 @@ public sealed class MainForm : Form
             using var form = new ScreenOverviewForm();
             form.ShowDialog(this);
         });
-        var audioTest = TestButton("audio", "Аудио", () =>
+        var audioTest = TestButton("audio-lines", "Аудио", () =>
         {
             using var form = new SoundTestForm();
             form.ShowDialog(this);
