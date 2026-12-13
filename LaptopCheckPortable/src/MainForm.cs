@@ -641,8 +641,15 @@ public sealed class MainForm : Form
             }
 
             RefreshTemperatures();
-            _timer.Start();
-            Log("Датчики оборудования готовы.");
+            if (_temperatures.IsAvailable)
+            {
+                _timer.Start();
+                Log("Датчики оборудования готовы.");
+            }
+            else
+            {
+                _timer.Stop();
+            }
         }
         catch (Exception ex)
         {
