@@ -663,7 +663,7 @@ public sealed class MainForm : Form
             _os.Text = snapshot.OperatingSystem;
             _cpu.Text = snapshot.Processor;
             _ram.Text = snapshot.Memory;
-            _ramModules.Text = snapshot.MemoryModules;
+            _ramModules.Text = $"{snapshot.MemoryModules} · распаяно: {snapshot.MemorySoldered}";
             _ramSlots.Text = snapshot.MemorySlots;
             _gpu.Text = snapshot.Graphics;
             _drives.Text = snapshot.Drives;
