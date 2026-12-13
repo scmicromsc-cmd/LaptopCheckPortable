@@ -92,7 +92,7 @@ public sealed class MainForm : Form
 
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 132));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 154));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         Controls.Add(root);
@@ -108,7 +108,7 @@ public sealed class MainForm : Form
         var brandFont = new Font("Segoe UI Semibold", 22);
         var brand = new Panel
         {
-            Size = new Size(174, 42),
+            Size = new Size(190, 42),
             BackColor = BackgroundColor,
             Anchor = AnchorStyles.Left,
             Margin = Padding.Empty,
@@ -231,8 +231,8 @@ public sealed class MainForm : Form
 
         // Укладываем заголовок и оба ряда в реальную высоту карточки с учётом DPI и отступов.
         testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
-        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        testsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
 
         var testsTitle = SectionTitle("Быстрые тесты");
         testsLayout.Controls.Add(testsTitle, 0, 0);
@@ -267,7 +267,7 @@ public sealed class MainForm : Form
         {
             const int gap = 12;
             int available = Math.Max(0, topTests.ClientSize.Width);
-            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap * 2) / 3));
+            int buttonWidth = Math.Min(220, Math.Max(1, (available - gap * 2) / 3));
             keyboardTest.Width = buttonWidth;
             screenTest.Width = buttonWidth;
             audioTest.Width = buttonWidth;
@@ -334,7 +334,7 @@ public sealed class MainForm : Form
         {
             const int gap = 10;
             int available = Math.Max(0, bottomTests.ClientSize.Width);
-            int buttonWidth = Math.Min(164, Math.Max(1, (available - gap * 3) / 4));
+            int buttonWidth = Math.Min(220, Math.Max(1, (available - gap * 3) / 4));
             cameraTest.Width = buttonWidth;
             batteryTest.Width = buttonWidth;
             smartTest.Width = buttonWidth;
@@ -556,7 +556,7 @@ public sealed class MainForm : Form
     {
         var button = new Button
         {
-            Size = new Size(164, 38),
+            Size = new Size(220, 50),
             Anchor = AnchorStyles.None,
             Margin = new Padding(2),
             TabStop = false
