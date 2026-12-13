@@ -6,6 +6,7 @@ public sealed record SystemSnapshot(
     string Processor,
     string Memory,
     string MemoryModules,
+    string MemorySoldered,
     string MemorySlots,
     string Graphics,
     string Drives,
