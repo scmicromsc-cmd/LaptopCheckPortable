@@ -37,8 +37,9 @@ public sealed class KeyboardTestForm : Form
     public KeyboardTestForm()
     {
         Text = "Проверка клавиатуры";
-        Size = new Size(1050, 470);
-        MinimumSize = new Size(1030, 440);
+        var workArea = Screen.FromPoint(Cursor.Position).WorkingArea;
+        Size = new Size(Math.Min(1160, workArea.Width - 40), Math.Min(570, workArea.Height - 60));
+        MinimumSize = new Size(900, 500);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = BackgroundColor;
         ForeColor = TextColor;
@@ -86,9 +87,8 @@ public sealed class KeyboardTestForm : Form
             Dock = DockStyle.Fill,
             BackColor = ChassisColor,
             Padding = new Padding(8),
-            AutoScroll = true
+            AutoScroll = false
         };
-        AppTheme.ApplyDarkScrollBars(keyboardHost);
         BuildKeyboard(keyboardHost);
         root.Controls.Add(keyboardHost, 0, 1);
 
