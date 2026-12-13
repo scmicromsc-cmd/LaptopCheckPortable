@@ -53,7 +53,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = $"сц micro    |    Версия {Application.ProductVersion.Split('+')[0]}";
+        Text = $"сц micro    |    Версия {Application.ProductVersion.Split('+')[0].Split('.')[0]}";
         MinimumSize = new Size(960, 640);
         Size = new Size(1080, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -256,7 +256,7 @@ public sealed class MainForm : Form
             using var form = new ScreenOverviewForm();
             form.ShowDialog(this);
         });
-        var audioTest = TestButton("audio-lines", "Аудио", () =>
+        var audioTest = TestButton("speaker", "Аудио", () =>
         {
             using var form = new SoundTestForm();
             form.ShowDialog(this);
