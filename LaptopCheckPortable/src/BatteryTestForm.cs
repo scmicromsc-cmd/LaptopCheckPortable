@@ -9,14 +9,14 @@ public sealed class BatteryTestForm : Form
     private static readonly Color TextColor = AppTheme.PrimaryText;
     private static readonly Color Muted = AppTheme.SecondaryText;
     private readonly BatteryInfoService _batteryService = new();
-    private readonly TableLayoutPanel _rows = new();
-    private int _itemCount;
+    private readonly TableLayoutPanel _leftColumn = CreateMetricColumn();
+    private readonly TableLayoutPanel _rightColumn = CreateMetricColumn();
 
     public BatteryTestForm()
     {
         Text = "сц micro — проверка аккумулятора";
-        Size = new Size(1040, 560);
-        MinimumSize = new Size(900, 500);
+        ClientSize = new Size(1000, 520);
+        MinimumSize = new Size(900, 480);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Back;
         ForeColor = TextColor;
@@ -26,29 +26,74 @@ public sealed class BatteryTestForm : Form
         RefreshData();
     }
 
+    private static TableLayoutPanel CreateMetricColumn()
+    {
+        var column = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 0,
+            BackColor = Back,
+            Margin = new Padding(0)
+        };
+        column.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56));
+        column.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44));
+        return column;
+    }
+
     private void BuildLayout()
     {
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(10, 8, 10, 8), ColumnCount = 1, RowCount = 3, BackColor = Back };
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            Padding = new Padding(10, 8, 10, 8),
+            ColumnCount = 1,
+            RowCount = 3,
+            BackColor = Back
+        };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         Controls.Add(root);
 
-        root.Controls.Add(new Label { Text = "Информация об аккумуляторе", Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 15), ForeColor = TextColor, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        root.Controls.Add(new Label
+        {
+            Text = "Информация об аккумуляторе",
+            Dock = DockStyle.Fill,
+            Font = new Font("Segoe UI Semibold", 15),
+            ForeColor = TextColor,
+            TextAlign = ContentAlignment.MiddleLeft
+        }, 0, 0);
 
-        _rows.Dock = DockStyle.Top;
-        _rows.AutoSize = true;
-        _rows.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        _rows.ColumnCount = 4;
-        _rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 27));
-        _rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 23));
-        _rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 27));
-        _rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 23));
-        _rows.BackColor = Back;
-        root.Controls.Add(_rows, 0, 1);
+        var columns = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Back,
+            Margin = new Padding(0)
+        };
+        columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        _leftColumn.Margin = new Padding(0, 0, 8, 0);
+        _rightColumn.Margin = new Padding(8, 0, 0, 0);
+        columns.Controls.Add(_leftColumn, 0, 0);
+        columns.Controls.Add(_rightColumn, 1, 0);
+        root.Controls.Add(columns, 0, 1);
 
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Back };
+        var footer = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Back,
+            Margin = new Padding(0)
+        };
         var refresh = MakeButton("Обновить");
+        refresh.Location = new Point(0, 3);
+        refresh.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         refresh.Click += (_, _) => RefreshData();
         footer.Controls.Add(refresh);
         root.Controls.Add(footer, 0, 2);
@@ -56,7 +101,20 @@ public sealed class BatteryTestForm : Form
 
     private static Button MakeButton(string caption)
     {
-        var button = new Button { Text = caption, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Height = 34, MinimumSize = new Size(0, 34), FlatStyle = FlatStyle.Flat, BackColor = Panel, ForeColor = TextColor, Cursor = Cursors.Hand, Margin = new Padding(0, 4, 10, 0), Padding = new Padding(12, 1, 12, 1) };
+        var button = new Button
+        {
+            Text = caption,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Height = 34,
+            MinimumSize = new Size(0, 34),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Panel,
+            ForeColor = TextColor,
+            Cursor = Cursors.Hand,
+            Margin = Padding.Empty,
+            Padding = new Padding(12, 1, 12, 1)
+        };
         AppTheme.StyleButton(button);
         button.AutoSize = true;
         button.AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -64,67 +122,92 @@ public sealed class BatteryTestForm : Form
         return button;
     }
 
-    private void AddRow(string caption, string value, bool emphasize = false)
+    private static void AddMetric(TableLayoutPanel column, string caption, string value, bool emphasize = false)
     {
-        var group = _itemCount % 2;
-        var row = _itemCount / 2;
-        if (group == 0)
+        var row = column.RowCount++;
+        column.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        column.Controls.Add(new Label
         {
-            _rows.RowCount++;
-            _rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
-        }
-
-        var firstColumn = group * 2;
-        _rows.Controls.Add(new Label { Text = caption, Dock = DockStyle.Fill, ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10, 0, 4, 0), BackColor = Panel, AutoEllipsis = true }, firstColumn, row);
-        _rows.Controls.Add(new Label { Text = value, Dock = DockStyle.Fill, ForeColor = emphasize ? Color.FromArgb(105, 190, 135) : TextColor, Font = new Font("Segoe UI Semibold", 9.5f), TextAlign = ContentAlignment.MiddleRight, Padding = new Padding(4, 0, 10, 0), BackColor = Panel, AutoEllipsis = true }, firstColumn + 1, row);
-        _itemCount++;
+            Text = caption,
+            Dock = DockStyle.Fill,
+            ForeColor = Muted,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Padding = new Padding(10, 0, 4, 0),
+            BackColor = Panel,
+            AutoEllipsis = true,
+            Margin = new Padding(0, 0, 0, 2)
+        }, 0, row);
+        column.Controls.Add(new Label
+        {
+            Text = value,
+            Dock = DockStyle.Fill,
+            ForeColor = emphasize ? Color.FromArgb(105, 190, 135) : TextColor,
+            Font = new Font("Segoe UI Semibold", 9.5f),
+            TextAlign = ContentAlignment.MiddleRight,
+            Padding = new Padding(4, 0, 10, 0),
+            BackColor = Panel,
+            AutoEllipsis = true,
+            Margin = new Padding(0, 0, 0, 2)
+        }, 1, row);
     }
 
     private void RefreshData()
     {
-        _rows.SuspendLayout();
-        _rows.Controls.Clear();
-        _rows.RowStyles.Clear();
-        _rows.RowCount = 0;
-        _itemCount = 0;
+        _leftColumn.SuspendLayout();
+        _rightColumn.SuspendLayout();
+        _leftColumn.Controls.Clear();
+        _rightColumn.Controls.Clear();
+        _leftColumn.RowStyles.Clear();
+        _rightColumn.RowStyles.Clear();
+        _leftColumn.RowCount = 0;
+        _rightColumn.RowCount = 0;
+
         try
         {
             var info = _batteryService.Read();
-            AddRow("Источник питания", info.PowerSource);
-            AddRow("Состояние батареи", info.State);
-            AddRow("Уровень заряда", info.ChargePercent);
-            AddRow("Полное время работы", info.FullRuntime);
-            AddRow("Оставшееся время", info.RemainingRuntime);
-            AddRow("Скорость зарядки", info.ChargeRate);
-            AddRow("Скорость разрядки", info.DischargeRate);
-            AddRow("Время до полного заряда", info.TimeToFullCharge);
-            AddRow("Температура аккумулятора", info.Temperature);
-            if (!string.IsNullOrWhiteSpace(info.DeviceName)) AddRow("Имя устройства", info.DeviceName);
-            if (!string.IsNullOrWhiteSpace(info.Manufacturer)) AddRow("Производитель", info.Manufacturer);
-            AddRow("Тип батареи", info.Chemistry);
-            AddRow("Паспортная ёмкость", info.DesignCapacity);
-            AddRow("Ёмкость полной зарядки", info.FullChargeCapacity);
-            AddRow("Текущая ёмкость", info.CurrentCapacity);
-            AddRow("Напряжение", info.Voltage);
-            AddRow("Степень износа", info.Wear, info.Wear != "Нет данных");
-            if (!string.IsNullOrWhiteSpace(info.CycleCount)) AddRow("Циклы зарядки", info.CycleCount);
-            AddRow("Состояние здоровья", info.Health, info.Health == "Отличное" || info.Health == "Хорошее");
-            if (_itemCount % 2 != 0)
-            {
-                var row = _itemCount / 2;
-                _rows.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = Back }, 2, row);
-                _rows.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = Back }, 3, row);
-            }
+
+            // Слева — источник питания, состояние и характеристики батареи.
+            AddMetric(_leftColumn, "Источник питания", info.PowerSource);
+            AddMetric(_leftColumn, "Состояние батареи", info.State);
+            AddMetric(_leftColumn, "Уровень заряда", info.ChargePercent);
+            AddMetric(_leftColumn, "Тип батареи", info.Chemistry);
+            AddMetric(_leftColumn, "Паспортная ёмкость", info.DesignCapacity);
+            AddMetric(_leftColumn, "Ёмкость полной зарядки", info.FullChargeCapacity);
+            AddMetric(_leftColumn, "Текущая ёмкость", info.CurrentCapacity);
+            AddMetric(_leftColumn, "Напряжение", info.Voltage);
+            if (!string.IsNullOrWhiteSpace(info.DeviceName))
+                AddMetric(_leftColumn, "Имя устройства", info.DeviceName);
+            if (!string.IsNullOrWhiteSpace(info.Manufacturer))
+                AddMetric(_leftColumn, "Производитель", info.Manufacturer);
+            if (!string.IsNullOrWhiteSpace(info.CycleCount))
+                AddMetric(_leftColumn, "Циклы зарядки", info.CycleCount);
+
+            // Справа — время работы, заряд/разряд и техническое состояние.
+            AddMetric(_rightColumn, "Полное время работы", info.FullRuntime);
+            AddMetric(_rightColumn, "Оставшееся время", info.RemainingRuntime);
+            AddMetric(_rightColumn, "Скорость зарядки", info.ChargeRate);
+            AddMetric(_rightColumn, "Скорость разрядки", info.DischargeRate);
+            AddMetric(_rightColumn, "Время до полного заряда", info.TimeToFullCharge);
+            AddMetric(_rightColumn, "Температура аккумулятора", info.Temperature);
+            AddMetric(_rightColumn, "Степень износа", info.Wear, info.Wear != "Нет данных");
+            AddMetric(_rightColumn, "Состояние здоровья", info.Health,
+                info.Health == "Отличное" || info.Health == "Хорошее");
         }
         catch
         {
-            _rows.Controls.Clear();
-            _rows.RowStyles.Clear();
-            _rows.RowCount = 0;
-            _itemCount = 0;
-            AddRow("Состояние", "Не удалось получить данные");
-            AddRow("Подробности", "Интерфейс батареи недоступен");
+            _leftColumn.Controls.Clear();
+            _rightColumn.Controls.Clear();
+            _leftColumn.RowStyles.Clear();
+            _rightColumn.RowStyles.Clear();
+            _leftColumn.RowCount = 0;
+            _rightColumn.RowCount = 0;
+            AddMetric(_leftColumn, "Состояние", "Не удалось получить данные");
+            AddMetric(_rightColumn, "Подробности", "Интерфейс батареи недоступен");
         }
-        finally { _rows.ResumeLayout(); }
+        finally
+        {
+            _leftColumn.ResumeLayout(true);
+            _rightColumn.ResumeLayout(true);
+        }
     }
 }
