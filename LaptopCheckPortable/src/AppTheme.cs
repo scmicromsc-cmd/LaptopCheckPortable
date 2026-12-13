@@ -148,7 +148,7 @@ internal static class AppTheme
             Size textSize = TextRenderer.MeasureText(
                 title, button.Font, Size.Empty,
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-            const int iconSize = 32;
+            const int iconSize = 38;
             const int spacing = 7;
             int totalWidth = textSize.Width + spacing + iconSize;
             int startX = Math.Max(8, (button.ClientSize.Width - totalWidth) / 2);
@@ -166,7 +166,7 @@ internal static class AppTheme
                 (button.ClientSize.Height - iconSize) / 2 - 1,
                 iconSize,
                 iconSize);
-            DrawIcon(g, iconName, iconBounds, Color.FromArgb(160, 205, 255), 1.55f);
+            DrawIcon(g, iconName, iconBounds, PrimaryText, 1.45f);
         };
     }
 
