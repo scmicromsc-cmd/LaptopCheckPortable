@@ -24,6 +24,7 @@ public sealed class SystemInfoService
             "SELECT TotalPhysicalMemory FROM Win32_ComputerSystem",
             "TotalPhysicalMemory");
         var memoryModules = ReadMemoryModuleCount();
+        var memorySlots = ReadMemorySlotInfo();
 
         var os = First(
             "SELECT Caption, Version, OSArchitecture FROM Win32_OperatingSystem",
@@ -49,6 +50,7 @@ public sealed class SystemInfoService
                 ? $"{ramBytes / 1024d / 1024 / 1024:0.0} ГБ"
                 : "Нет данных",
             memoryModules,
+            memorySlots,
             string.IsNullOrWhiteSpace(gpu) ? "Нет данных" : gpu,
             string.IsNullOrWhiteSpace(drives) ? "Нет данных" : drives,
             string.IsNullOrWhiteSpace(display) ? "Нет данных" : display,
@@ -80,6 +82,56 @@ public sealed class SystemInfoService
                 : count % 10 is >= 2 and <= 4 ? " модуля"
                 : " модулей";
             return count.ToString() + suffix;
+        }
+        catch
+        {
+            return "Нет данных";
+        }
+    }
+
+    private static string ReadMemorySlotInfo()
+    {
+        try
+        {
+            int totalSlots = 0;
+            using (var searcher = new ManagementObjectSearcher(
+                "SELECT MemoryDevices FROM Win32_PhysicalMemoryArray"))
+            {
+                foreach (ManagementObject item in searcher.Get())
+                {
+                    using (item)
+                    {
+                        if (item["MemoryDevices"] is not null)
+                        {
+                            int slots = Convert.ToInt32(item["MemoryDevices"]);
+                            if (slots > 0 && slots <= 64)
+                                totalSlots += slots;
+                        }
+                    }
+                }
+            }
+
+            int installed = 0;
+            using (var searcher = new ManagementObjectSearcher(
+                "SELECT Capacity FROM Win32_PhysicalMemory"))
+            {
+                foreach (ManagementObject item in searcher.Get())
+                {
+                    using (item)
+                    {
+                        if (TryReadPositiveCapacity(item["Capacity"]))
+                            installed++;
+                    }
+                }
+            }
+
+            // Win32_PhysicalMemoryArray reports the number of memory devices
+            // supported by the firmware. Treat it as advisory SMBIOS data.
+            if (totalSlots <= 0 || installed <= 0 || installed > totalSlots)
+                return "Нет данных";
+
+            int free = totalSlots - installed;
+            return $"Всего: {totalSlots} · свободно: {free} (по BIOS)";
         }
         catch
         {
