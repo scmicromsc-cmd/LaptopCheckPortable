@@ -148,8 +148,8 @@ internal static class AppTheme
             Size textSize = TextRenderer.MeasureText(
                 title, button.Font, Size.Empty,
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-            const int iconSize = 22;
-            const int spacing = 8;
+            const int iconSize = 24;
+            const int spacing = 7;
             int totalWidth = textSize.Width + spacing + iconSize;
             int startX = Math.Max(8, (button.ClientSize.Width - totalWidth) / 2);
             int textY = Math.Max(0, (button.ClientSize.Height - textSize.Height) / 2 - 1);
@@ -191,17 +191,17 @@ internal static class AppTheme
             switch (name)
             {
                 case "keyboard":
-                    DrawRoundedOutline(graphics, pen, 2f, 4f, 20f, 16f, 2f);
+                    DrawRoundedOutline(graphics, pen, 1.8f, 4f, 20.4f, 16f, 2f);
                     for (int row = 0; row < 3; row++)
                     {
-                        for (int col = 0; col < 5; col++)
+                        for (int col = 0; col < 4; col++)
                         {
-                            float x = 4f + col * 3.25f;
-                            float y = 6f + row * 3.1f;
-                            graphics.DrawRectangle(pen, x, y, 1.65f, 1.55f);
+                            float x = 4f + col * 4.1f;
+                            float y = 6.2f + row * 3.5f;
+                            graphics.DrawRoundedRectangle(pen, x, y, 2.8f, 2.2f, 0.45f);
                         }
                     }
-                    graphics.DrawLine(pen, 7f, 17f, 17f, 17f);
+                    graphics.DrawRoundedRectangle(pen, 7f, 16.8f, 10f, 1.7f, 0.6f);
                     break;
 
                 case "display":
@@ -229,20 +229,21 @@ internal static class AppTheme
                     break;
 
                 case "smart":
-                    DrawRoundedOutline(graphics, pen, 2f, 5f, 20f, 14f, 2.2f);
-                    graphics.DrawLine(pen, 5f, 9f, 15f, 9f);
-                    graphics.DrawLine(pen, 5f, 13f, 12f, 13f);
-                    graphics.DrawEllipse(pen, 17f, 12f, 2.2f, 2.2f);
-                    graphics.DrawLine(pen, 6f, 19.5f, 18f, 19.5f);
+                    DrawRoundedOutline(graphics, pen, 2f, 5f, 20f, 14f, 2f);
+                    graphics.DrawLine(pen, 5f, 9f, 19f, 9f);
+                    graphics.DrawLine(pen, 5f, 13f, 13f, 13f);
+                    graphics.DrawLine(pen, 5f, 16.5f, 10f, 16.5f);
+                    graphics.DrawLine(pen, 16f, 13f, 18f, 15f);
+                    graphics.DrawLine(pen, 18f, 15f, 21f, 11f);
                     break;
                 case "hard-drive":
-                    DrawRoundedOutline(graphics, pen, 3f, 2.5f, 18f, 19f, 2f);
-                    graphics.DrawEllipse(pen, 6f, 5.5f, 12f, 12f);
-                    graphics.DrawEllipse(pen, 10.5f, 10f, 3f, 3f);
-                    graphics.DrawLine(pen, 12f, 11.5f, 7.5f, 17.5f);
-                    graphics.DrawLine(pen, 7.5f, 17.5f, 10f, 18.5f);
-                    graphics.DrawEllipse(pen, 4.5f, 4f, 1.2f, 1.2f);
-                    graphics.DrawEllipse(pen, 18.2f, 4f, 1.2f, 1.2f);
+                    DrawRoundedOutline(graphics, pen, 2f, 3f, 20f, 18f, 2f);
+                    graphics.DrawLine(pen, 5f, 7f, 19f, 7f);
+                    graphics.DrawLine(pen, 5f, 11f, 14f, 11f);
+                    graphics.DrawLine(pen, 5f, 15f, 11f, 15f);
+                    graphics.DrawEllipse(pen, 16.5f, 13.5f, 2.8f, 2.8f);
+                    graphics.DrawLine(pen, 6f, 21f, 6f, 22f);
+                    graphics.DrawLine(pen, 18f, 21f, 18f, 22f);
                     break;
 
                 case "fan":
