@@ -673,7 +673,7 @@ public sealed class MainForm : Form
             _cpu.Text = snapshot.Processor;
             _ram.Text = snapshot.Memory;
             _ramModules.Text = snapshot.MemoryModules;
-        _ramSlots.Text = snapshot.MemorySlots;
+            _ramSlots.Text = snapshot.MemorySlots;
             _gpu.Text = snapshot.Graphics;
             _drives.Text = snapshot.Drives;
             _display.Text = snapshot.Display;
