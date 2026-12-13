@@ -52,7 +52,10 @@ public sealed class DiskHealthService
                 var ata = bus is 3 or 11
                     ? AtaSmartReader.Read(physicalDriveNumber)
                     : null;
-                int? diskTemperature = counters.Temperature ?? nvme?.Temperature ?? ata?.Temperature ??
+                int? smartTemperature = bus == 17
+                    ? nvme?.Temperature
+                    : bus is 3 or 11 ? ata?.Temperature : null;
+                int? diskTemperature = smartTemperature ?? counters.Temperature ??
                     FindTemperature(temperatureReadings, ReadText(disk["FriendlyName"], ""), ReadText(disk["Model"], ""));
                 ulong size = ReadUlong(disk["Size"]) ?? 0;
                 string details = BuildDetails(counters.Details, nvme, ata);
