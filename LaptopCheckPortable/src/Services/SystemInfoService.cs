@@ -84,12 +84,14 @@ public sealed class SystemInfoService
                     catch { }
 
                     string locator = Convert.ToString(item["DeviceLocator"]) ?? "";
+                    // SMBIOS FormFactor: TSOP and chip-package values indicate
+                    // soldered memory; DIMM/RIMM/SODIMM/SRIMM indicate sockets.
                     bool explicitlySoldered =
-                        formFactor is 19 or 26 or 27 ||
+                        formFactor == 9 || formFactor is >= 14 and <= 23 ||
                         locator.Contains("onboard", StringComparison.OrdinalIgnoreCase) ||
                         locator.Contains("soldered", StringComparison.OrdinalIgnoreCase) ||
                         locator.Contains("system board", StringComparison.OrdinalIgnoreCase);
-                    bool explicitlySocketed = formFactor is 13 or 17;
+                    bool explicitlySocketed = formFactor is 8 or 11 or 12 or 13;
 
                     if (explicitlySoldered)
                         soldered++;
