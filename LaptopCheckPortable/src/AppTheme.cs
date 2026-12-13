@@ -189,17 +189,19 @@ internal static class AppTheme
             switch (name)
             {
                 case "keyboard":
-                    DrawRoundedOutline(graphics, pen, 1.8f, 4f, 20.4f, 16f, 2f);
+                    DrawRoundedOutline(graphics, pen, 1.5f, 4f, 21f, 16f, 2f);
                     for (int row = 0; row < 3; row++)
                     {
-                        for (int col = 0; col < 4; col++)
+                        for (int col = 0; col < 12; col++)
                         {
-                            float x = 4f + col * 4.1f;
-                            float y = 6.2f + row * 3.5f;
-                            DrawRoundedOutline(graphics, pen, x, y, 2.8f, 2.2f, 0.45f);
+                            float x = 3.2f + col * 1.48f;
+                            float y = 6f + row * 3.35f;
+                            graphics.DrawLine(pen, x, y, x + 0.75f, y);
+                            graphics.DrawLine(pen, x, y, x, y + 1.35f);
                         }
                     }
-                    DrawRoundedOutline(graphics, pen, 7f, 16.8f, 10f, 1.7f, 0.6f);
+                    graphics.DrawLine(pen, 6f, 17.2f, 18f, 17.2f);
+                    graphics.DrawLine(pen, 6f, 18.8f, 18f, 18.8f);
                     break;
 
                 case "display":
@@ -227,27 +229,30 @@ internal static class AppTheme
 
                 case "battery":
                     DrawRoundedOutline(graphics, pen, 2f, 6f, 18f, 12f, 2f);
-                    graphics.DrawLine(pen, 20.5f, 10f, 22f, 10f);
+                    graphics.DrawLine(pen, 20f, 10f, 22f, 10f);
                     graphics.DrawLine(pen, 22f, 10f, 22f, 14f);
-                    graphics.DrawLine(pen, 22f, 14f, 20.5f, 14f);
-                    using (var charge = new SolidBrush(Color.FromArgb(34, 197, 94)))
-                        graphics.FillRectangle(charge, 5f, 9f, 3f, 6f);
-                    using (var charge = new SolidBrush(Color.FromArgb(34, 197, 94)))
-                        graphics.FillRectangle(charge, 9.5f, 9f, 3f, 6f);
-                    using (var charge = new SolidBrush(Color.FromArgb(34, 197, 94)))
-                        graphics.FillRectangle(charge, 14f, 9f, 3f, 6f);
+                    graphics.DrawLine(pen, 22f, 14f, 20f, 14f);
+                    using (var charge = new Pen(Color.FromArgb(34, 197, 94), 2f))
+                    {
+                        charge.StartCap = LineCap.Round;
+                        charge.EndCap = LineCap.Round;
+                        graphics.DrawLine(charge, 12.5f, 7.8f, 9.5f, 12f);
+                        graphics.DrawLine(charge, 9.5f, 12f, 13f, 12f);
+                        graphics.DrawLine(charge, 13f, 12f, 10.5f, 16.2f);
+                    }
                     break;
 
                 case "smart":
-                    DrawRoundedOutline(graphics, pen, 2f, 4f, 20f, 16f, 2f);
-                    graphics.DrawLine(pen, 5f, 8f, 19f, 8f);
-                    graphics.DrawEllipse(pen, 7f, 11f, 6f, 6f);
+                    DrawRoundedOutline(graphics, pen, 2f, 3f, 20f, 18f, 2f);
+                    graphics.DrawEllipse(pen, 5f, 6f, 12f, 12f);
+                    graphics.DrawEllipse(pen, 9f, 10f, 4f, 4f);
+                    graphics.DrawLine(pen, 16f, 17f, 19f, 20f);
                     using (var accent = new Pen(Color.FromArgb(34, 197, 94), 2f))
                     {
                         accent.StartCap = LineCap.Round;
                         accent.EndCap = LineCap.Round;
-                        graphics.DrawLine(accent, 14f, 15f, 16.5f, 17.5f);
-                        graphics.DrawLine(accent, 16.5f, 17.5f, 21f, 12f);
+                        graphics.DrawLine(accent, 15f, 6f, 17f, 8f);
+                        graphics.DrawLine(accent, 17f, 8f, 21f, 3f);
                     }
                     break;
                 case "hard-drive":
@@ -261,24 +266,26 @@ internal static class AppTheme
                     break;
 
                 case "fan":
-                    for (int i = 0; i < 4; i++)
+                    graphics.DrawEllipse(pen, 1.5f, 1.5f, 21f, 21f);
+                    for (int i = 0; i < 5; i++)
                     {
                         GraphicsState bladeState = graphics.Save();
                         graphics.TranslateTransform(12f, 12f);
-                        graphics.RotateTransform(i * 90f);
+                        graphics.RotateTransform(i * 72f);
                         using var blade = new GraphicsPath();
-                        blade.AddBezier(0f, -1.8f, -1f, -4f, -0.5f, -7.5f, 2.2f, -8.1f);
-                        blade.AddBezier(2.2f, -8.1f, 4.2f, -6.3f, 2.4f, -3.4f, 1.8f, -1f);
+                        blade.AddBezier(-1f, -1f, -3.5f, -4f, -2.8f, -8f, 0.5f, -9f);
+                        blade.AddBezier(0.5f, -9f, 3.5f, -7f, 2.5f, -3f, 1f, -1f);
                         blade.CloseFigure();
+                        graphics.FillPath(new SolidBrush(Color.FromArgb(55, PrimaryText)), blade);
                         graphics.DrawPath(pen, blade);
                         graphics.Restore(bladeState);
                     }
-                    graphics.DrawEllipse(pen, 9.5f, 9.5f, 5f, 5f);
-                    using (var accent = new Pen(Color.FromArgb(239, 68, 68), 1.5f))
+                    graphics.DrawEllipse(pen, 9f, 9f, 6f, 6f);
+                    using (var accent = new Pen(Color.FromArgb(239, 68, 68), 1.7f))
                     {
                         accent.StartCap = LineCap.Round;
                         accent.EndCap = LineCap.Round;
-                        graphics.DrawArc(accent, 1f, 2f, 22f, 20f, 300f, 48f);
+                        graphics.DrawArc(accent, 3f, 3f, 18f, 18f, 300f, 42f);
                     }
                     break;
 
