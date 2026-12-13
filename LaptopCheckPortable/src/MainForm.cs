@@ -21,6 +21,7 @@ public sealed class MainForm : Form
     private readonly Label _cpu = ValueLabel();
     private readonly Label _ram = ValueLabel();
     private readonly Label _ramModules = ValueLabel();
+    private readonly Label _ramSlots = ValueLabel();
     private readonly Label _gpu = ValueLabel();
     private readonly Label _drives = ValueLabel();
     private readonly Label _display = ValueLabel();
@@ -116,7 +117,7 @@ public sealed class MainForm : Form
         };
         brand.Controls.Add(new Label
         {
-            Text = "сц",
+            Text = "сц ",
             AutoSize = true,
             ForeColor = MainText,
             Font = new Font("Segoe UI Semibold", 22),
@@ -129,7 +130,7 @@ public sealed class MainForm : Form
             AutoSize = true,
             ForeColor = Color.FromArgb(239, 68, 68),
             Font = new Font("Segoe UI Semibold", 22),
-            Margin = new Padding(-18, 0, 0, 0),
+            Margin = Padding.Empty,
             TextAlign = ContentAlignment.MiddleCenter
         });
 
@@ -386,7 +387,8 @@ public sealed class MainForm : Form
                 ("Windows", _os),
                 ("Процессор", _cpu),
                 ("Оперативная память", _ram),
-                ("Модули памяти", _ramModules)),
+                ("Модули памяти", _ramModules),
+                ("Слоты ОЗУ", _ramSlots)),
             0, 0);
 
         bottom.Controls.Add(
@@ -671,6 +673,7 @@ public sealed class MainForm : Form
             _cpu.Text = snapshot.Processor;
             _ram.Text = snapshot.Memory;
             _ramModules.Text = snapshot.MemoryModules;
+        _ramSlots.Text = snapshot.MemorySlots;
             _gpu.Text = snapshot.Graphics;
             _drives.Text = snapshot.Drives;
             _display.Text = snapshot.Display;
