@@ -38,8 +38,8 @@ public sealed class KeyboardTestForm : Form
     {
         Text = "Проверка клавиатуры";
         var workArea = Screen.FromPoint(Cursor.Position).WorkingArea;
-        Size = new Size(Math.Min(1160, workArea.Width - 40), Math.Min(570, workArea.Height - 60));
-        MinimumSize = new Size(900, 500);
+        Size = new Size(Math.Min(1160, workArea.Width - 40), Math.Min(460, workArea.Height - 60));
+        MinimumSize = new Size(900, 440);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = BackgroundColor;
         ForeColor = TextColor;
