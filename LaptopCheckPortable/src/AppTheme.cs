@@ -198,10 +198,10 @@ internal static class AppTheme
                         {
                             float x = 4f + col * 4.1f;
                             float y = 6.2f + row * 3.5f;
-                            graphics.DrawRoundedRectangle(pen, x, y, 2.8f, 2.2f, 0.45f);
+                            DrawRoundedOutline(graphics, pen, x, y, 2.8f, 2.2f, 0.45f);
                         }
                     }
-                    graphics.DrawRoundedRectangle(pen, 7f, 16.8f, 10f, 1.7f, 0.6f);
+                    DrawRoundedOutline(graphics, pen, 7f, 16.8f, 10f, 1.7f, 0.6f);
                     break;
 
                 case "display":
