@@ -10,11 +10,11 @@ public sealed class BatteryInfoService
         var scope = new ManagementScope(@"\\.\root\wmi");
         scope.Connect();
 
-        var staticData = ReadFirst(scope, "SELECT * FROM BatteryStaticData");
-        var fullData = ReadFirst(scope, "SELECT * FROM BatteryFullChargedCapacity");
-        var statusData = ReadFirst(scope, "SELECT * FROM BatteryStatus");
-        var cycleData = ReadFirst(scope, "SELECT * FROM BatteryCycleCount");
-        var winBattery = ReadFirst(new ManagementScope(@"\\.\root\cimv2"),
+        using var staticData = ReadFirst(scope, "SELECT * FROM BatteryStaticData");
+        using var fullData = ReadFirst(scope, "SELECT * FROM BatteryFullChargedCapacity");
+        using var statusData = ReadFirst(scope, "SELECT * FROM BatteryStatus");
+        using var cycleData = ReadFirst(scope, "SELECT * FROM BatteryCycleCount");
+        using var winBattery = ReadFirst(new ManagementScope(@"\\.\root\cimv2"),
             "SELECT * FROM Win32_Battery");
 
         var design = Number(staticData, "DesignedCapacity");
@@ -22,16 +22,12 @@ public sealed class BatteryInfoService
         var remaining = Number(statusData, "RemainingCapacity");
         var voltage = Number(statusData, "Voltage");
         var cycles = Number(cycleData, "CycleCount");
-        var chargeRate = Number(statusData, "ChargeRate");
         var dischargeRate = Number(statusData, "DischargeRate");
         var percent = Number(winBattery, "EstimatedChargeRemaining");
 
         var charging = Boolean(statusData, "Charging");
         var discharging = Boolean(statusData, "Discharging");
         var online = Boolean(statusData, "PowerOnline");
-
-        if (percent < 0)
-            percent = Number(winBattery, "EstimatedChargeRemaining");
 
         var state = BatteryState(winBattery, charging, discharging, online);
         var source = online || SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Online
@@ -97,13 +93,9 @@ public sealed class BatteryInfoService
         try
         {
             var value = item?[property];
-            if (value == null) return -1;
-            return Convert.ToInt64(value);
+            return value == null ? -1 : Convert.ToInt64(value);
         }
-        catch
-        {
-            return -1;
-        }
+        catch { return -1; }
     }
 
     private static bool Boolean(ManagementObject? item, string property)
@@ -128,7 +120,6 @@ public sealed class BatteryInfoService
     {
         var raw = String(data, "Chemistry") ?? String(battery, "Chemistry");
         if (string.IsNullOrWhiteSpace(raw)) return "Нет данных";
-
         if (raw.Contains("LION", StringComparison.OrdinalIgnoreCase) ||
             raw.Contains("Li-ion", StringComparison.OrdinalIgnoreCase)) return "Li-ion";
         if (raw.Contains("LiPo", StringComparison.OrdinalIgnoreCase) ||
